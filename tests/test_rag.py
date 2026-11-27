@@ -14,7 +14,8 @@ PAGES = [
 
 
 @pytest.fixture
-def index():
+def index(monkeypatch):
+    monkeypatch.setattr(rag, "MIN_SCORE", 0.20)  # a 3-page corpus scores higher than the real MMR; 0.20 splits it
     return rag.build(rag.chunk(PAGES))
 
 
@@ -22,6 +23,13 @@ def test_chunks_keep_pages_and_split_long_text():
     long = [{"doc": "d.pdf", "page": 3, "text": "\n\n".join(["Paragraph " + "x" * 400] * 6)}]
     chunks = rag.chunk(long, size=1000)
     assert len(chunks) > 1 and all(c["page"] == 3 for c in chunks)
+
+
+def test_pages_with_needs_every_phrase_ignoring_case_and_line_breaks(index):
+    assert rag.pages_with(index, ["POTHOLES repaired", "15 days"]) == {"mmr.pdf": [12]}
+    assert rag.pages_with(index, ["Department of\n  Sanitation"]) == {"mmr.pdf": [40]}
+    assert rag.pages_with(index, ["days"]) == {"mmr.pdf": [12, 77]}
+    assert rag.pages_with(index, ["potholes", "refuse"]) == {}
 
 
 def test_retrieves_the_right_page_and_refuses_off_topic(index):

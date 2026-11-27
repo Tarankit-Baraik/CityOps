@@ -38,5 +38,14 @@ Write ~40 questions yourself after reading the PDF, one JSON object per line:
 ```
 
 `pages` lists every page that answers the question (1-based, as the PDF viewer shows). An empty list marks an
-out-of-scope question that must retrieve nothing. Include ~8 out-of-scope questions. Use the results to set
-`rag.MIN_SCORE`, then freeze the file.
+out-of-scope question that must retrieve nothing. Include ~8 out-of-scope questions.
+
+To fill `pages`, list the pages that contain every phrase you give (case and line breaks ignored), then paste the
+array:
+
+```powershell
+.venv\Scripts\python -m cityops.rag pages "Broken and inoperative hydrants" "Fiscal 2026"
+```
+
+`rag.MIN_SCORE` (0.09) was set on the first 54 questions (27 Nov 2026). Questions added after them are a held-out
+check: do not change `MIN_SCORE` because of them.

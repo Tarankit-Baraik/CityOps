@@ -254,6 +254,8 @@ function render(d) {
   if (k) rows.push({ c: "Assistant router (keyword)", m: "tool + args accuracy", model: k.tool_and_args_accuracy, base: "–", n: "in-sample, 50 questions" });
   const g = r.assistant_eval_gemini;
   if (g) rows.push({ c: "Assistant router (Gemini)", m: "tool + args accuracy", model: g.tool_and_args_accuracy, base: k ? k.tool_and_args_accuracy : "–", n: "same 50 questions; baseline = keyword rules" });
+  const q = r.rag_eval;
+  if (q) rows.push({ c: "Report search (RAG)", m: "right page in top 1 / 3 / 5", model: `${q["hit@1"]} / ${q["hit@3"]} / ${q["hit@5"]}`, base: "–", n: `${q.n_answerable} owner questions; off-topic refused ${q.refused_correctly}/${q.n_out_of_scope}` });
   rows.push({ c: "Text classifier", m: "hand-written test set", model: "not measured", base: "–", n: "training text is synthetic" });
   table("results", [{ key: "c", label: "Component" }, { key: "m", label: "Metric" }, { key: "model", label: "Model", num: true },
                     { key: "base", label: "Baseline", num: true }, { key: "n", label: "Note" }], rows);

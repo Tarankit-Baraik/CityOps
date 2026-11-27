@@ -38,6 +38,7 @@ Three kinds of duration are labelled separately everywhere:
 | Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline-first |
 | Text classifier | not measured until the hand-written set exists | — |
 | Assistant router, tool + arguments correct (50 golden questions) | 0.80 Gemini | 1.00 keyword rules (in-sample: written with the questions) |
+| Report search (RAG), right page in top 1 / 3 / 5 (44 owner questions) | 0.41 / 0.59 / 0.66 | — (off-topic refused 5/10) |
 
 The duration gain is small. At nominal capacity a simple deadline rule beats the tiered queue (17.7% vs 18.9%).
 Details, per-borough errors and caveats: [docs/model_cards.md](docs/model_cards.md) and
@@ -114,6 +115,12 @@ nyc.gov blocks automated downloads, so download the Fiscal 2026 Mayor's Manageme
 
 ```powershell
 .venv\Scripts\python -m cityops.rag ask "What share of potholes were repaired within 15 days?"
+```
+
+Evaluate retrieval on `evals/rag_questions.jsonl`; `rag pages "phrase" ...` finds the page numbers for new questions:
+
+```powershell
+.venv\Scripts\python -m cityops.rag eval
 ```
 
 ## Static demo

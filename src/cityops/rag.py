@@ -9,6 +9,7 @@ Usage:
   python -m cityops.rag index
   python -m cityops.rag ask "What is DOT's pothole repair target?"
   python -m cityops.rag eval
+  python -m cityops.rag pages "pothole" "15 days"   (pages containing every phrase, for rag_questions.jsonl)
 """
 
 import argparse
@@ -28,7 +29,9 @@ from cityops import config, llm
 RAG_DIR = config.DATA_DIR / "rag"
 INDEX = RAG_DIR / "index.joblib"
 QUESTIONS = Path("evals/rag_questions.jsonl")
-MIN_SCORE = 0.20  # shortcut: set on a 3-page fixture (on-topic 0.28+, off-topic <= 0.17); recalibrate on the real MMR with evals/rag_questions.jsonl
+# Calibrated 27 Nov 2026 on the owner's 54 questions (2026 MMR): 0.09 keeps 29 of the 31 questions whose page TF-IDF
+# retrieves at all and refuses 5/10 off-topic; higher floors drop right answers without removing wrong ones until 0.14.
+MIN_SCORE = 0.09
 CHUNK_CHARS = 1500
 
 
@@ -114,6 +117,21 @@ def load_index(path: Path = INDEX) -> dict:
     return joblib.load(path)
 
 
+def pages_with(index: dict, phrases: list[str]) -> dict[str, list[int]]:
+    """Doc -> pages whose text contains every phrase (case and line breaks ignored). Same page numbers as retrieval."""
+    pages: dict[tuple[str, int], str] = {}
+    for c in index["chunks"]:
+        key = (c["doc"], c["page"])
+        pages[key] = pages.get(key, "") + " " + c["text"]
+    want = [" ".join(p.lower().split()) for p in phrases]
+    out: dict[str, list[int]] = {}
+    for (doc, page), text in pages.items():
+        text = " ".join(text.lower().split())
+        if all(w in text for w in want):
+            out.setdefault(doc, []).append(page)
+    return {doc: sorted(p) for doc, p in out.items()}
+
+
 def evaluate(index: dict) -> dict:
     """hit@k: share of questions whose expected (doc, page) appears in the top k retrieved chunks."""
     rows = [json.loads(line) for line in QUESTIONS.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -143,6 +161,8 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("question")
     a.add_argument("--mode", choices=["extractive", "gemini"], default="extractive")
     sub.add_parser("eval")
+    pg = sub.add_parser("pages", help="pages containing every phrase, as JSON for evals/rag_questions.jsonl")
+    pg.add_argument("phrases", nargs="+")
     args = p.parse_args(argv)
     if args.cmd == "index":
         pdfs = sorted(RAG_DIR.glob("*.pdf"))
@@ -154,6 +174,12 @@ def main(argv: list[str] | None = None) -> None:
         print(f"indexed {len(pdfs)} PDFs, {len(pages)} pages, {len(index['chunks'])} chunks -> {INDEX}")
     elif args.cmd == "ask":
         print(json.dumps(answer(load_index(), args.question, args.mode), indent=2))
+    elif args.cmd == "pages":
+        found = pages_with(load_index(), args.phrases)
+        for doc, pages in found.items():
+            print(json.dumps({"doc": doc, "pages": pages}))
+        if not found:
+            print("no page contains all of: " + " | ".join(args.phrases))
     else:
         report = evaluate(load_index())
         config.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
