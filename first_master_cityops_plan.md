@@ -599,7 +599,7 @@ Fixed, versioned evaluation sets; prompt template version and model version stor
 | Misleading SLA claims | Three labelled duration concepts |
 | Public data misuse | Follow source terms; no re-identification attempts |
 | Secret leakage | `SOCRATA_APP_TOKEN` and `GEMINI_API_KEY` server-side only, read from `.env` (gitignored); `.env.example` dummy values; key never logged or cached |
-| Data sent to Gemini free tier | Free-tier content may be used by Google: send only public 311-derived fields and synthetic prompts; never the hand-written set or user-entered text |
+| Data sent to Gemini free tier | Free-tier content may be used by Google. Sent: public 311-derived aggregates, synthetic prompts, and the assistant question **only when the user picks gemini mode** (the UI warns not to type personal data). Never sent: the hand-written set, complaint text typed into the classifier, secrets |
 
 Application baseline: explicit input schemas, request-size and rate limits, restrictive CORS, safe error messages (no stack traces), pinned and scanned dependencies, HTTPS for any public traffic. LLM baseline: delimit retrieved content, strict structured outputs validated before use, narrow tool schemas, no shell/filesystem/SQL console for the model, tool calls logged with redacted arguments, injection and unauthorized-tool tests.
 
@@ -747,9 +747,13 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 
 ## Phase 9 — Assistant and RAG (L)
 
-- [ ] Assistant: LLM selects metric function + args (validated JSON); keyword router as non-LLM mode; ~50 golden questions.
-- [ ] RAG: MMR + 311 pages, section chunks with page numbers, hybrid retrieval, citations, refusal; hit@k on ~40 questions.
-- [ ] Injection tests.
+- [x] Assistant (`assistant.py`): six allow-listed functions (`volume`, `unresolved_by_area`, `open_past_sla`, `agency_resolution_stats`, `benchmark`, `hotspots`), arguments validated by Pydantic models (`extra="forbid"`, enum values, length/range limits) before anything runs; keyword router (no LLM, default) and Gemini router (JSON schema, question delimited as data). The response shows the function and arguments that ran and the result rows.
+- [x] Answers: deterministic template by default; in gemini mode the prose is rejected and the template used if it contains any number not in the result (`llm.unsupported_numbers`).
+- [x] Status summary (`summary.py`, moved here from Phase 10): SQL facts (last 7 days vs previous 7 by category, backlog, open past simulated SLA, latest hotspots) → template briefing, or Gemini prose with the same number check. `GET /api/v1/summary`.
+- [x] `evals/assistant_golden.jsonl`: 50 questions (40 in scope across all six functions, 10 that must be refused: injection, SQL, personal data, write actions, off-topic). Keyword router: tool 1.00, tool + args 1.00, refusals 1.00 — **in-sample** (the rules and questions were written together), so it proves coverage, not generalisation. Gemini router not yet measured (needs the key). Owner should add held-out questions.
+- [x] Injection/safety tests: a model that returns an unknown tool, SQL inside `group_by`, an extra `sql` argument, or a bad area is refused and the tables are untouched; invented numbers are rejected.
+- [x] UI Assistant page (mode switch with a Gemini data warning, function/args/result shown, briefing button).
+- [ ] RAG over the Fiscal 2026 MMR — blocked on two owner steps: nyc.gov answers 403 to automated requests (no workaround), so the owner downloads `2026_mmr.pdf` (https://www.nyc.gov/assets/operations/downloads/pdf/mmr2026/2026_mmr.pdf) and optionally `2026_idf.pdf` into `data/rag/`; and approves the `pypdf` dependency for text extraction. Then: page-level chunks with citations, TF-IDF retrieval first (Gemini or local embeddings only if hit@k needs them), refusal below a score threshold, ~40 owner-written retrieval questions.
 
 **Exit:** evaluation sets pass an agreed threshold (set before running).
 
@@ -795,6 +799,7 @@ Data: 16,846,374 requests created 2022-01-01 → 2026-10-31. Split: train 2022�
 | Anomaly (EWMA) | Recall at 1% false alarms, spike = k·√expected | k=4: **0.217**, k=8: **0.752**, k=16: 0.929 | z-score: 0.176 / 0.687 / 0.929 | 1,530 injected spikes; 1,315 alerts since 2025-01 |
 | Duplicates | Share of requests | 32.5% | — | heat/hot water 57%, noise 48%, parking 31%, street 8% |
 | Text classifier | Hand-written set | **not measured yet** | — | Same-source template holdout 0.985 is inflated and not a result |
+| Assistant router (keyword) | 50 golden questions: tool / tool+args / correct refusals | 1.00 / 1.00 / 1.00 | — | In-sample: rules and questions written together; Gemini mode not measured |
 
 Replay simulation, March 2025 (281,284 tickets; tiers P1 6.2%, P2 13.4%, P3 80.5%). Breach rate / severity-weighted breaches per 1,000 / P1 · P2 · P3 breach rates / median wait:
 

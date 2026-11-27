@@ -9,6 +9,7 @@ Request/response shape from the official docs (aistudio.google.com/docs/structur
 import hashlib
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -29,6 +30,36 @@ class LLMError(RuntimeError):
 
 def model_name() -> str:
     return os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+
+
+NUMBER = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+
+
+def _numbers(obj) -> list[float]:
+    if isinstance(obj, bool) or obj is None:
+        return []
+    if isinstance(obj, int | float):
+        return [float(obj)]
+    if isinstance(obj, dict):
+        return [n for v in obj.values() for n in _numbers(v)] + [n for k in obj for n in _numbers(str(k))]
+    if isinstance(obj, list | tuple):
+        return [n for v in obj for n in _numbers(v)]
+    return [float(m.replace(",", "")) for m in NUMBER.findall(str(obj))]
+
+
+def unsupported_numbers(text: str, data) -> list[str]:
+    """Numbers in LLM prose that do not appear in the source data (at the precision written, or as a percent).
+    Integers 0-10 are allowed (\"top 3\", \"2 boroughs\")."""
+    source = _numbers(data)
+    bad = []
+    for token in NUMBER.findall(text):
+        value = float(token.replace(",", ""))
+        decimals = len(token.split(".")[1]) if "." in token else 0
+        if decimals == 0 and 0 <= value <= 10:
+            continue
+        if not any(round(s, decimals) == value or round(s * 100, decimals) == value for s in source):
+            bad.append(token)
+    return bad
 
 
 def _output_text(resp: dict) -> str:
