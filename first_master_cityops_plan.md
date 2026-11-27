@@ -779,7 +779,11 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 
 ## Phase 12 — Optional hosting
 
-- [ ] Next.js demo-mode frontend on Vercel with precomputed JSON (only if pursued).
+- Owner decision (27 Nov 2026): a **static page + JSON** instead of Next.js (no build step, no second app to maintain), **built locally only**; deploying is a later, separate decision.
+- [x] `python -m cityops.export_demo` → `demo/data.json` (~99 KB): snapshot, monthly volume by category, data quality, agency stats, borough backlog / past-SLA, latest hotspots, the template briefing and the evaluation reports. Aggregates only; a test fails if request keys, coordinates or ZIP codes appear.
+- [x] `demo/index.html`: one static page, no dependencies. Demo-mode and 911 notice with the snapshot id and dates; stat tiles; monthly line chart (top 4 categories, palette validated light + dark, legend, end labels when they fit, crosshair tooltip, arrow-key reading, table view); results vs baselines; queue replay with its assumptions; briefing; backlog; hotspots; data quality. Light and dark themes.
+- [x] Checked in the browser pane: desktop (dark and light) and 375 px phone width (chart resizes to keep 12 px text, tables scroll inside their box, no page-level horizontal scroll, no console errors).
+- [ ] Deploy (owner, later): serve `demo/` as a static site — Vercel (project root `demo/`, no build command; Hobby is personal/non-commercial) or GitHub Pages. The data is aggregate public data, but publishing makes it public.
 
 **Cut rule:** if time runs short, cut from the end (12 → 9), never thin the core (0–6).
 

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CityOps AI demo</title>
+<meta name="description" content="Frozen-snapshot demo of CityOps AI: NYC 311 workload, model results vs baselines, queue simulation and data quality.">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface-1: #fcfcfb; --text-primary: #0b0b0b; --text-secondary: #52514e;
+    --muted: #898781; --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11, 11, 11, 0.10);
+    --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+    --good: #006300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+      --muted: #898781; --grid: #2c2c2a; --axis: #383835; --border: rgba(255, 255, 255, 0.10);
+      --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+      --good: #0ca30c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+    --muted: #898781; --grid: #2c2c2a; --axis: #383835; --border: rgba(255, 255, 255, 0.10);
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --good: #0ca30c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text-primary);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 8px; }
+  .sub, .note { color: var(--text-secondary); }
+  .note { font-size: 13px; }
+  .notice { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 12px 0 20px;
+            background: var(--surface-1); color: var(--text-secondary); font-size: 14px; }
+  section { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+            padding: 16px; margin: 0 0 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;
+           background: none; border: 0; padding: 0; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .tile .label { color: var(--text-secondary); font-size: 13px; }
+  .tile .value { font-size: 26px; font-weight: 600; }
+  .tile .delta { font-size: 13px; color: var(--text-secondary); }
+  .tile .delta.good { color: var(--good); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; font-size: 13px; color: var(--text-secondary); }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 2px; margin: 0 6px 4px 0;
+                         background: var(--c); border-radius: 1px; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; outline: none; }
+  .chart svg:focus-visible { box-shadow: 0 0 0 2px var(--series-1); border-radius: 4px; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+         border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+         display: none; min-width: 170px; }
+  .tip b { display: block; margin-bottom: 4px; }
+  .tip div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+  .error { color: #d03b3b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CityOps AI</h1>
+  <p class="sub">NYC 311 service-request decision support: workload, resolution-time and SLA-risk models, priority tiers, and a human-approved triage workflow.</p>
+  <div class="notice" id="notice">Demo mode: loading the frozen snapshot…</div>
+  <p class="error" id="error" role="alert"></p>
+
+  <section class="tiles" id="tiles" aria-label="Key numbers"></section>
+
+  <section>
+    <h2>Requests per month, top 4 categories</h2>
+    <p class="note">Complaint counts, not problem counts: 32.5% of requests repeat a nearby same-type request within 3 days.</p>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="chart"></div>
+    <details><summary>Table view</summary><div class="scroll" id="chart-table"></div></details>
+  </section>
+
+  <section>
+    <h2>Results vs baselines (test year 2025)</h2>
+    <div class="scroll" id="results"></div>
+  </section>
+
+  <section>
+    <h2>Queue replay, March 2025</h2>
+    <p class="note" id="sim-note"></p>
+    <div class="scroll" id="sim"></div>
+  </section>
+
+  <section>
+    <h2>Weekly briefing</h2>
+    <p id="briefing"></p>
+    <p class="note">Every number comes from SQL over the snapshot. "Simulated SLA" = segment P90 duration, not an official target.</p>
+  </section>
+
+  <section>
+    <h2>Backlog at snapshot end, by borough</h2>
+    <div class="scroll" id="backlog"></div>
+  </section>
+
+  <section>
+    <h2>Latest unusual weekly increases</h2>
+    <p class="note">Community board × category weeks far above their EWMA expectation (de-duplicated counts).</p>
+    <div class="scroll" id="hotspots"></div>
+  </section>
+
+  <section>
+    <h2>Data quality by agency</h2>
+    <p class="note">Share of requests per duration flag. Models train on "valid" rows only; DOB records closure dates without times.</p>
+    <div class="scroll" id="quality"></div>
+  </section>
+
+  <p class="note">Data: NYC Open Data, 311 Service Requests from 2020 to Present (<code>erm2-nwe9</code>), used under NYC Open Data terms. Not affiliated with the City of New York. 311 is non-emergency: call 911 for emergencies.</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const num = new Intl.NumberFormat("en-US");
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const pct = (x, d = 1) => x == null ? "–" : (100 * x).toFixed(d) + "%";
+const esc = (s) => String(s ?? "–").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function table(el, cols, rows) {
+  const head = cols.map((c) => `<th class="${c.num ? "num" : ""}">${esc(c.label)}</th>`).join("");
+  const body = rows.map((r) => "<tr>" + cols.map((c) => {
+    const v = c.fmt ? c.fmt(r[c.key], r) : r[c.key];
+    return `<td class="${c.num ? "num" : ""}">${esc(v)}</td>`;
+  }).join("") + "</tr>").join("");
+  $(el).innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function tile(label, value, delta, good) {
+  return `<div class="tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div>` +
+    (delta ? `<div class="delta ${good ? "good" : ""}">${esc(delta)}</div>` : "") + "</div>";
+}
+
+function niceMax(v) {
+  const step = Math.pow(10, Math.floor(Math.log10(v))) / 2;
+  return Math.ceil(v / step) * step;
+}
+
+function lineChart(monthly) {
+  const totals = {};
+  monthly.forEach((r) => { totals[r.category] = (totals[r.category] || 0) + r.requests; });
+  const cats = Object.keys(totals).sort((a, b) => totals[b] - totals[a]).slice(0, 4);
+  const months = [...new Set(monthly.map((r) => r.month))].sort();
+  const val = {};
+  monthly.forEach((r) => { val[r.category + "|" + r.month] = r.requests; });
+  const series = cats.map((c, i) => ({ name: c, color: `var(--series-${i + 1})`,
+    values: months.map((m) => val[c + "|" + m] || 0) }));
+
+  $("legend").innerHTML = series.map((s) => `<span style="--c:${s.color}">${esc(s.name)}</span>`).join("");
+  table("chart-table", [{ key: "month", label: "Month" }, ...cats.map((c) => ({ key: c, label: c, num: true, fmt: (v) => num.format(v) }))],
+        months.map((m, j) => Object.fromEntries([["month", m.slice(0, 7)], ...series.map((s) => [s.name, s.values[j]])])));
+
+  // size to the container so text stays 12px; narrow screens drop end labels (legend + tooltip carry identity)
+  const W = Math.max(300, Math.round($("chart").clientWidth || 820)), narrow = W < 560;
+  const H = narrow ? 240 : 300, L = 44, R = narrow ? 12 : 120, T = 10, B = 28;
+  const ymax = niceMax(Math.max(...series.flatMap((s) => s.values)));
+  const x = (j) => L + (j * (W - L - R)) / (months.length - 1);
+  const y = (v) => T + (H - T - B) * (1 - v / ymax);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * ymax);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="Monthly requests for ${cats.join(", ")}; use arrow keys to read values">`;
+  ticks.forEach((t) => {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(${t ? "--grid" : "--axis"})" stroke-width="1"/>` +
+      `<text x="${L - 8}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${t ? compact.format(t) : 0}</text>`;
+  });
+  months.forEach((m, j) => {
+    if (m.slice(5, 7) === "01") svg += `<text x="${x(j)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">${m.slice(0, 4)}</text>`;
+  });
+  series.forEach((s) => {
+    svg += `<path d="${s.values.map((v, j) => (j ? "L" : "M") + x(j).toFixed(1) + " " + y(v).toFixed(1)).join("")}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  // end labels only when they do not collide; otherwise the legend and tooltip carry identity
+  const last = months.length - 1;
+  const ends = series.map((s) => ({ s, yy: y(s.values[last]) })).sort((a, b) => a.yy - b.yy);
+  const fits = !narrow && ends.every((e, i) => i === 0 || e.yy - ends[i - 1].yy >= 14);
+  series.forEach((s) => {
+    svg += `<circle cx="${x(last)}" cy="${y(s.values[last])}" r="4" fill="${s.color}" stroke="var(--surface-1)" stroke-width="2"/>`;
+    if (fits) svg += `<text x="${x(last) + 8}" y="${y(s.values[last]) + 4}" font-size="12" fill="var(--text-secondary)">${esc(s.name)}</text>`;
+  });
+  svg += `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>`;
+  svg += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/></svg><div class="tip" id="tip"></div>`;
+  $("chart").innerHTML = svg;
+
+  const el = $("chart").querySelector("svg"), tip = $("tip"), xh = $("xh");
+  let cur = last;
+  function show(j) {
+    cur = Math.max(0, Math.min(last, j));
+    xh.setAttribute("x1", x(cur)); xh.setAttribute("x2", x(cur)); xh.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${months[cur].slice(0, 7)}</b>` + series.map((s) =>
+      `<div><span><i style="--c:${s.color}"></i>${esc(s.name)}</span><span>${num.format(s.values[cur])}</span></div>`).join("");
+    const box = el.getBoundingClientRect(), px = (x(cur) / W) * box.width;
+    tip.style.display = "block";
+    tip.style.left = Math.min(px + 12, box.width - tip.offsetWidth) + "px";
+    tip.style.top = "8px";
+  }
+  function hide() { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); }
+  el.addEventListener("pointermove", (e) => {
+    const box = el.getBoundingClientRect(), vx = ((e.clientX - box.left) / box.width) * W;
+    show(Math.round(((vx - L) / (W - L - R)) * last));
+  });
+  el.addEventListener("pointerleave", hide);
+  el.addEventListener("blur", hide);
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(cur + (e.key === "ArrowRight" ? 1 : -1)); }
+    if (e.key === "Escape") hide();
+  });
+}
+
+function render(d) {
+  const s = d.snapshot, r = d.reports;
+  $("notice").textContent = `Demo mode: frozen snapshot ${s.snapshot_id} of NYC 311 open data, ${num.format(s.rows)} requests created ` +
+    `${s.min_created.slice(0, 10)} to ${s.max_created.slice(0, 10)}. Precomputed results; no live backend. ` +
+    "Not affiliated with the City of New York. 311 is non-emergency: call 911 for emergencies.";
+
+  const dur = r.duration_eval?.test, sim = r.sim_eval?.runs?.["capacity_x0.95"];
+  $("tiles").innerHTML = [
+    tile("Requests in snapshot", compact.format(s.rows), `${s.min_created.slice(0, 7)} to ${s.max_created.slice(0, 7)}`),
+    dur && tile("Duration error, MAE log-hours", dur.p50.mae_log1p_hours.model.toFixed(3),
+                `segment median ${dur.p50.mae_log1p_hours.baseline.toFixed(3)}`),
+    dur && tile("SLA-risk ranking, AUC", dur.sla_risk.auc.model.toFixed(2), `segment rate ${dur.sla_risk.auc.baseline.toFixed(2)}`),
+    sim && tile("Breaches, 5% short capacity", pct(sim.tiered.breach_rate), `FIFO ${pct(sim.fifo.breach_rate)} · deadline ${pct(sim.deadline.breach_rate)}`),
+  ].filter(Boolean).join("");
+
+  lineChart(d.monthly);
+  let resizeTimer;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => lineChart(d.monthly), 150); });
+
+  const rows = [];
+  const b = r.baseline_eval, a = r.anomaly_eval, k = r.assistant_eval_keyword;
+  if (b) rows.push({ c: "Routing by problem type", m: "accuracy / macro-F1", model: `${b.routing.accuracy} / ${b.routing.macro_f1}`, base: "(is the baseline)", n: "Largest error: Encampment, DHS predicted as NYPD" });
+  if (dur) {
+    rows.push({ c: "Duration P50", m: "MAE log1p(hours)", model: dur.p50.mae_log1p_hours.model, base: dur.p50.mae_log1p_hours.baseline, n: "valid closed requests only" });
+    rows.push({ c: "Duration P50", m: "median abs. error (h)", model: dur.p50.median_abs_error_hours.model, base: dur.p50.median_abs_error_hours.baseline, n: "" });
+    rows.push({ c: "SLA risk", m: "AUC / Brier", model: `${dur.sla_risk.auc.model} / ${dur.sla_risk.brier.model}`, base: `${dur.sla_risk.auc.baseline} / ${dur.sla_risk.brier.baseline}`, n: "open past SLA counted as breach" });
+  }
+  if (a) {
+    const k8 = a.spike_injection.recall["k=8"];
+    rows.push({ c: "Hotspots (EWMA)", m: "recall @1% false alarms, 8×√mean spike", model: k8.z_ewma, base: k8.z_simple, n: "baseline: trailing z-score" });
+  }
+  if (k) rows.push({ c: "Assistant router (keyword)", m: "tool + args accuracy", model: k.tool_and_args_accuracy, base: "–", n: "in-sample, 50 questions" });
+  rows.push({ c: "Text classifier", m: "hand-written test set", model: "not measured", base: "–", n: "training text is synthetic" });
+  table("results", [{ key: "c", label: "Component" }, { key: "m", label: "Metric" }, { key: "model", label: "Model", num: true },
+                    { key: "base", label: "Baseline", num: true }, { key: "n", label: "Note" }], rows);
+
+  if (r.sim_eval) {
+    $("sim-note").textContent = `${num.format(r.sim_eval.tickets)} real tickets replayed per agency queue. ` + r.sim_eval.assumptions.join(" ");
+    const simRows = [];
+    for (const [cap, runs] of Object.entries(r.sim_eval.runs)) for (const [pol, m] of Object.entries(runs)) simRows.push({
+      cap: cap.replace("capacity_x", "×"), pol, br: pct(m.breach_rate), w: m.weighted_breaches_per_1000,
+      p1: pct(m.breach_rate_by_tier.P1), p2: pct(m.breach_rate_by_tier.P2), p3: pct(m.breach_rate_by_tier.P3), wait: m.median_wait_hours });
+    table("sim", [{ key: "cap", label: "Capacity" }, { key: "pol", label: "Policy" }, { key: "br", label: "Breached", num: true },
+                  { key: "w", label: "Weighted /1,000", num: true }, { key: "p1", label: "P1", num: true }, { key: "p2", label: "P2", num: true },
+                  { key: "p3", label: "P3", num: true }, { key: "wait", label: "Median wait (h)", num: true }], simRows);
+  }
+
+  $("briefing").textContent = d.briefing;
+
+  const past = Object.fromEntries(d.past_sla_by_borough.map((x) => [x.area, x.open_past_sla]));
+  table("backlog", [{ key: "area", label: "Borough" }, { key: "unresolved", label: "Open", num: true, fmt: (v) => num.format(v) },
+                    { key: "past", label: "Open past simulated SLA", num: true, fmt: (v) => v == null ? "–" : num.format(v) },
+                    { key: "median_age_days", label: "Median age (days)", num: true }],
+        d.backlog_by_borough.filter((x) => x.area).map((x) => ({ ...x, past: past[x.area] })));
+
+  table("hotspots", [{ key: "week", label: "Week", fmt: (v) => String(v).slice(0, 10) }, { key: "community_board", label: "Community board" },
+                     { key: "category", label: "Category" }, { key: "unique_requests", label: "Requests", num: true, fmt: (v) => num.format(v) },
+                     { key: "expected", label: "Expected", num: true, fmt: (v) => v.toFixed(1) }, { key: "z_ewma", label: "z", num: true, fmt: (v) => v.toFixed(1) }],
+        d.hotspots);
+
+  table("quality", [{ key: "agency", label: "Agency" }, { key: "requests", label: "Requests", num: true, fmt: (v) => num.format(v) },
+                    ...["valid", "open", "zero", "negative", "midnight_bulk", "date_only"].map((k2) => ({ key: k2, label: k2, num: true, fmt: (v) => pct(v) }))],
+        d.quality.filter((x) => x.agency).slice(0, 12));
+}
+
+fetch("data.json").then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
+  .then(render).catch((e) => { $("error").textContent = "Could not load data.json (" + e.message + "). Serve this folder over HTTP."; });
+</script>
+</body>
+</html>
