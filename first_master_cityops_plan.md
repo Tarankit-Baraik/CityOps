@@ -755,7 +755,8 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] UI Assistant page (mode switch with a Gemini data warning, function/args/result shown, briefing button).
 - [x] RAG code (`rag.py`, `POST /api/v1/rag/query`, UI box): `pypdf` 7.2.0 extraction (approved 27 Nov 2026), paragraph chunks that keep doc + page, word + character TF-IDF (handles plurals/inflections), refusal below `MIN_SCORE`, extractive cited answers by default; gemini mode must cite `[n]` excerpts and is rejected if it cites a missing excerpt, cites nothing, or states a number not in the excerpts; excerpts are delimited as data. 10 tests (retrieval, refusal, citation/number checks, injection text, API, hit@k eval).
 - [x] Index the real report (27 Nov 2026): the owner downloaded `2026_mmr.pdf` by hand (nyc.gov answers 403 to scripts); `python -m cityops.rag index` → 544 pages, 1,349 chunks. The 2024 and 2025 reports are kept in `data/rag/archive/` and not indexed: with three years indexed, older pages often outranked the 2026 page on the same topic. Gemini answer mode smoke-tested: cited answer accepted on an answerable question; a "not in the excerpts" reply was rejected (no citation) and the extractive answer used.
-- [ ] Owner writes ~40 retrieval questions in `evals/rag_questions.jsonl` (format in `evals/README.md`), then `python -m cityops.rag eval` → hit@1/3/5 and correct refusals; recalibrate `MIN_SCORE` (currently 0.20, set on a 3-page fixture). Add embeddings only if hit@k is too low.
+- [x] Owner wrote 54 retrieval questions (44 answerable, 10 out-of-scope) in `evals/rag_questions.jsonl`. `MIN_SCORE` recalibrated from 0.20 (3-page fixture) to **0.09**: it keeps 29 of the 31 questions whose page TF-IDF retrieves at all; floors up to 0.13 drop right answers (29 → 21) without removing wrong ones. Result (`reports/rag_eval.json`, in-sample for the floor): hit@1 0.409, hit@3 0.591, hit@5 0.659; off-topic refused 5/10. Questions added later are held-out. `python -m cityops.rag pages "phrase" ...` lists the pages that contain every phrase, for writing new questions.
+- [ ] Decide on embeddings: 13 of 44 answerable questions never get the right page in the top 5 with TF-IDF (hit@5 ceiling 0.705), mostly informal wording ("men in service (cops)", "heighest budeget") and multi-page budget questions.
 
 **Exit:** evaluation sets pass an agreed threshold (set before running).
 
@@ -807,6 +808,7 @@ Data: 16,846,374 requests created 2022-01-01 → 2026-10-31. Split: train 2022�
 | Text classifier | Hand-written set | **not measured yet** | — | Same-source holdout 0.98 is inflated; cross-generator macro-F1 0.550 (template → Gemini) / 0.714 (Gemini → template) shows the template-only model does not transfer |
 | Assistant router (keyword) | 50 golden questions: tool / tool+args / correct refusals | 1.00 / 1.00 / 1.00 | — | In-sample: rules and questions written together |
 | Assistant router (Gemini) | same 50 questions | 1.00 / 0.80 / 1.00 | keyword 1.00 / 1.00 / 1.00 | Prompt not tuned on these questions; misses are dropped filters |
+| RAG retrieval (2026 MMR) | hit@1 / @3 / @5 (44 answerable) · off-topic refused | 0.409 / 0.591 / 0.659 · 5/10 | — | Floor 0.09 set on these questions (in-sample) |
 
 Replay simulation, March 2025 (281,284 tickets; tiers P1 6.2%, P2 13.4%, P3 80.5%). Breach rate / severity-weighted breaches per 1,000 / P1 · P2 · P3 breach rates / median wait:
 
