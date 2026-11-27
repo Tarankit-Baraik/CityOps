@@ -1,0 +1,27 @@
+# Local full stack. Ports bind to 127.0.0.1 only (not exposed to the network).
+# Pipeline jobs run in the api image, e.g.:
+#   docker compose run --rm api python -m cityops.ingest backfill --start 2025-01 --end 2025-02
+services:
+  api:
+    build: .
+    image: cityops-ai
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+    env_file:
+      - path: .env
+        required: false
+
+  ui:
+    build: .
+    image: cityops-ai
+    depends_on:
+      - api
+    command: ["streamlit", "run", "ui/app.py", "--server.port", "8501", "--server.address", "0.0.0.0",
+              "--server.headless", "true"]
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      CITYOPS_API_URL: http://api:8000

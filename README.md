@@ -1,0 +1,143 @@
+# CityOps AI
+
+Offline decision-support prototype for NYC 311 service requests: routing suggestions, resolution-time and
+SLA-risk estimates, priority tiers, a human-approved triage workflow with an audit log, and workload/hotspot
+analytics — built on 16.8M public NYC Open Data records (`erm2-nwe9`, 2022-01 → 2026-10).
+
+Not affiliated with the City of New York. 311 is non-emergency: call 911 for emergencies.
+
+## Data semantics that shape the design
+
+- **No citizen-written text exists.** "Additional Details" (`descriptor_2`) holds coded values, so a text
+  classifier needs synthetic training text and a hand-written test set.
+- **Routing is almost a lookup.** The problem type alone gives 99.5% agency accuracy; the real cases are the shared
+  problems (Encampment: NYPD vs DHS).
+- **Closed is not resolved,** and timestamps are messy: DOB records 87.7% of closures as dates without times
+  (`date_only`), DOT has 8% zero-length and 1.3% negative durations, DSNY 5.9% bulk midnight closures. Every row
+  carries a `duration_quality` flag; models train on `valid` rows only.
+- **A complaint count is not a problem count.** 32.5% of requests repeat a nearby same-type request within 3 days
+  (heat/hot water 57%, noise 48%).
+- **Open tickets are right-censored.** A ticket still open past its SLA is a known breach; one that is younger is
+  unlabelled, not "on time".
+
+Three kinds of duration are labelled separately everywhere:
+
+| Label | Meaning |
+|---|---|
+| Published target | An official agency target, shown only where a comparable one is sourced (none yet) |
+| Historical benchmark | P50/P75/P90 of valid closed durations for the segment, trailing 12 months |
+| Simulated SLA (assumption) | Segment P90 from the training window, used for risk and simulation |
+
+## Results vs baselines (test year 2025)
+
+| Component | Model | Baseline |
+|---|---|---|
+| Duration P50, MAE on log1p(hours) | **0.750** | 0.784 (segment median) |
+| SLA risk, AUC / Brier | **0.706 / 0.1072** | 0.487 / 0.1092 (segment rate) |
+| Hotspots, recall at 1% false alarms (spike 8×√mean) | **0.75** | 0.69 (trailing z-score) |
+| Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline-first |
+| Text classifier | not measured until the hand-written set exists | — |
+
+The duration gain is small. At nominal capacity a simple deadline rule beats the tiered queue (17.7% vs 18.9%).
+Details, per-borough errors and caveats: [docs/model_cards.md](docs/model_cards.md) and
+[first_master_cityops_plan.md §13.1](first_master_cityops_plan.md).
+
+## Run with Docker
+
+Requires Docker Desktop. Copy `.env.example` to `.env` (optional keys), then:
+
+```powershell
+docker compose build
+```
+
+```powershell
+docker compose run --rm api python -m cityops.ingest backfill --start 2025-01 --end 2025-03
+```
+
+```powershell
+docker compose run --rm api sh -c "python -m cityops.silver && python -m cityops.features && python -m cityops.anomaly"
+```
+
+```powershell
+docker compose up
+```
+
+API docs: http://127.0.0.1:8000/docs · UI: http://localhost:8501. Stop `docker compose up` before re-running the
+pipeline: DuckDB allows one writer per file. The full 2022+ evaluation needs `--start 2022-01 --end 2026-10`
+and then the commands in the next section.
+
+## Run locally (Windows PowerShell)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -e ".[dev,ui]"
+.venv\Scripts\python -m cityops.ingest backfill --start 2022-01 --end 2026-10
+.venv\Scripts\python -m cityops.silver
+.venv\Scripts\python -m cityops.features
+.venv\Scripts\python -m cityops.baselines
+.venv\Scripts\python -m cityops.duration
+.venv\Scripts\python -m cityops.anomaly
+.venv\Scripts\python -m cityops.sim --month 2025-03
+.venv\Scripts\python -m cityops.textclf classes
+.venv\Scripts\python -m cityops.textclf generate --source template
+.venv\Scripts\python -m cityops.textclf train --sources template
+.venv\Scripts\python -m uvicorn cityops.api:app
+```
+
+In a second terminal:
+
+```powershell
+.venv\Scripts\streamlit run ui/app.py
+```
+
+With a Gemini key in `.env`, add LLM-generated training text and retrain:
+
+```powershell
+.venv\Scripts\python -m cityops.textclf generate --source gemini --per-class 100
+.venv\Scripts\python -m cityops.textclf train --sources template,gemini
+```
+
+- `SOCRATA_APP_TOKEN` raises Socrata rate limits; without it the 2022+ pull takes about an hour (run month ranges
+  in parallel).
+- Disk: ~0.6 GB raw Parquet + ~1.5 GB DuckDB.
+- Gemini free tier: Google may use what you send, so only public fields and synthetic prompts go to it.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `src/cityops/ingest.py` | Socrata monthly backfill + `:updated_at` incremental, manifests, count reconciliation, schema-drift abort |
+| `src/cityops/silver.py` | Dedupe, null normalization, UTC durations, `duration_quality` flags, taxonomy join |
+| `src/cityops/taxonomy.csv` | (agency, problem) → canonical category |
+| `src/cityops/metrics.py` | Metric layer: allow-listed, parameterized analytics; routing baseline; benchmarks |
+| `src/cityops/baselines.py` | Routing and duration baselines on a chronological split |
+| `src/cityops/features.py` | Point-in-time intake features (30-day backlog, 7-day volume) |
+| `src/cityops/duration.py` | P50 duration + SLA-risk models, paired evaluation against the baseline |
+| `src/cityops/priority.py` | P1/P2/P3 tiers with reasons (hazard list, SLA risk, recent hotspot) |
+| `src/cityops/workflow.py` | Ticket state machine + append-only audit log (SQLite) |
+| `src/cityops/anomaly.py` | Duplicates, weekly EWMA hotspots, spike-injection evaluation |
+| `src/cityops/sim.py` | Replay simulator: FIFO vs tiered vs earliest-deadline-first |
+| `src/cityops/llm.py` | Gemini (AI Studio free tier) client: JSON output, retries, disk cache |
+| `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
+| `src/cityops/api.py` | FastAPI service |
+| `ui/app.py` | Streamlit operations UI |
+| `evals/` | Hand-written test set (written by a person, never sent to an LLM) |
+| `reports/` | Evaluation outputs from the pinned snapshot |
+| `docs/model_cards.md` | What each model does, its numbers and its limits |
+| `tests/` | Fixture-based tests (no network) |
+
+Design decisions, threat model, leakage policy and the full phase plan live in
+[first_master_cityops_plan.md](first_master_cityops_plan.md).
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pytest -q
+```
+
+## Limitations
+
+Offline prototype: no connection to NYC systems, no authentication (ticket actors are self-declared), simulated
+SLAs, simulation results are not real-world outcomes, and the P1 hazard list is a proposal pending review.
+
+Data: NYC Open Data, 311 Service Requests from 2020 to Present. Use is subject to NYC Open Data terms of use.

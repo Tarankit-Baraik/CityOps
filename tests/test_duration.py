@@ -1,0 +1,47 @@
+from datetime import date
+
+import duckdb
+import numpy as np
+import pandas as pd
+
+from cityops import config, duration
+from cityops.features import build_features
+
+
+def synthetic(n=3000, seed=0):
+    rng = np.random.default_rng(seed)
+    df = pd.DataFrame({c: None for c in config.DURATION_CAT}, index=range(n))
+    df["complaint_type"] = rng.choice(["A", "B"], n)
+    df["agency"] = "X"
+    df["borough"] = rng.choice(["BK", "QN"], n)
+    for c in config.DURATION_NUM:
+        df[c] = rng.integers(0, 24, n)
+    hours = np.where(df.complaint_type == "A", 100, 5) * (1 + df.hour / 24) * rng.uniform(0.8, 1.2, n)
+    df["y_log_duration"] = np.log1p(hours)
+    df["seg_median"] = np.median(df.y_log_duration)  # deliberately weak baseline
+    df["seg_p90"] = np.log1p(120)
+    df["y_exceed"] = (hours > 120).astype(float)
+    return df
+
+
+def test_model_learns_and_beats_weak_baseline():
+    model = duration.train(synthetic())
+    report = duration.evaluate(model, synthetic(seed=1))
+    assert report["p50"]["mae_log1p_hours"]["model"] < report["p50"]["mae_log1p_hours"]["baseline"]
+    assert report["sla_risk"]["auc"]["model"] > 0.8
+    assert set(model["reg"][0].feature_names_in_) == set(duration.FEATURES)
+
+
+def test_ece_perfect_and_bad():
+    assert duration.ece(np.array([0, 1]), np.array([0.0, 1.0])) == 0
+    assert duration.ece(np.array([0, 0]), np.array([0.95, 0.95])) > 0.9
+
+
+def test_load_labels_censored_rows(silver_db):
+    build_features(silver_db[0])
+    with duckdb.connect(str(silver_db[0]), read_only=True) as con:
+        df = duration.load(con, date(2022, 1, 1), date(2023, 1, 1), (date(2022, 1, 1), date(2023, 1, 1)))
+    rows = df.set_index("unique_key")
+    assert rows.loc["k5", "y_exceed"] == 1  # still open years later: a known SLA breach
+    assert pd.isna(rows.loc["k3", "y_exceed"]) and pd.isna(rows.loc["k3", "y_log_duration"])  # negative
+    assert pd.isna(rows.loc["b0", "y_log_duration"])  # date_only closures are not hour-level targets

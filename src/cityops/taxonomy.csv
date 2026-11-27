@@ -1,0 +1,142 @@
+agency,complaint_type,category
+NYPD,Illegal Parking,parking
+NYPD,Blocked Driveway,parking
+NYPD,Abandoned Vehicle,parking
+DSNY,Derelict Vehicles,parking
+NYPD,Noise - Residential,noise
+NYPD,Noise - Street/Sidewalk,noise
+NYPD,Noise - Commercial,noise
+NYPD,Noise - Vehicle,noise
+NYPD,Noise - Park,noise
+NYPD,Noise - House of Worship,noise
+EDC,Noise - Helicopter,noise
+DEP,Noise,noise
+NYPD,Illegal Fireworks,noise
+HPD,HEAT/HOT WATER,heat_hot_water
+HPD,UNSANITARY CONDITION,housing_condition
+HPD,PLUMBING,housing_condition
+HPD,PAINT/PLASTER,housing_condition
+HPD,DOOR/WINDOW,housing_condition
+HPD,GENERAL,housing_condition
+HPD,ELECTRIC,housing_condition
+HPD,FLOORING/STAIRS,housing_condition
+HPD,APPLIANCE,housing_condition
+HPD,SAFETY,housing_condition
+HPD,ELEVATOR,housing_condition
+HPD,OUTSIDE BUILDING,housing_condition
+HPD,WATER LEAK,water_leak
+DEP,Water System,water_sewer
+DEP,Sewer,water_sewer
+DEP,Lead,water_sewer
+DEP,Water Maintenance,water_sewer
+DEP,Water Conservation,water_sewer
+DEP,Sewer Maintenance,water_sewer
+DEP,Water Quality,water_sewer
+DEP,Air Quality,environment
+DEP,Hazardous Materials,environment
+DEP,Industrial Waste,environment
+DEP,Asbestos,environment
+DOHMH,Indoor Air Quality,environment
+DOT,Street Condition,street_sidewalk
+DOT,Sidewalk Condition,street_sidewalk
+DOT,Curb Condition,street_sidewalk
+DOT,Highway Condition,street_sidewalk
+DSNY,Highway Condition,street_sidewalk
+DOT,Bridge Condition,street_sidewalk
+DPR,Root/Sewer/Sidewalk Condition,street_sidewalk
+DOT,Traffic Signal Condition,signals_lights
+DOT,Street Light Condition,signals_lights
+DOT,Street Sign - Damaged,signs_meters
+DOT,Street Sign - Missing,signs_meters
+DOT,Street Sign - Dangling,signs_meters
+DOT,Broken Parking Meter,signs_meters
+DOT,Bus Stop Shelter Complaint,signs_meters
+DOT,Bus Stop Shelter Placement,signs_meters
+DOT,Bike Rack,signs_meters
+DSNY,Dirty Condition,sanitation
+DSNY,Missed Collection,sanitation
+DSNY,Residential Disposal Complaint,sanitation
+DSNY,Commercial Disposal Complaint,sanitation
+DSNY,Request Large Bulky Item Collection,sanitation
+DSNY,Dead Animal,sanitation
+DSNY,Street Sweeping Complaint,sanitation
+DSNY,Litter Basket Request,sanitation
+DSNY,Litter Basket Complaint,sanitation
+DSNY,Electronics Waste Appointment,sanitation
+DSNY,Sanitation Worker or Vehicle Complaint,sanitation
+DSNY,Abandoned Bike,sanitation
+DSNY,Dumpster Complaint,sanitation
+DSNY,Lot Condition,sanitation
+DSNY,Illegal Dumping,illegal_dumping
+DSNY,Snow or Ice,snow_ice
+DSNY,Graffiti,graffiti
+NYPD,Graffiti,graffiti
+DSNY,Illegal Posting,graffiti
+DPR,Damaged Tree,trees
+DPR,Overgrown Tree/Branches,trees
+DPR,New Tree Request,trees
+DPR,Dead/Dying Tree,trees
+DPR,Illegal Tree Damage,trees
+DPR,Uprooted Stump,trees
+DPR,Wood Pile Remaining,trees
+DPR,Maintenance or Facility,parks
+DPR,Animal in a Park,parks
+DPR,Violation of Park Rules,parks
+DOB,General Construction/Plumbing,buildings
+DOB,Building/Use,buildings
+DOB,Elevator,buildings
+DOB,Real Time Enforcement,buildings
+DOB,Special Projects Inspection Team (SPIT),buildings
+DOB,Emergency Response Team (ERT),buildings
+DOB,Boilers,buildings
+DOB,Plumbing,buildings
+DOB,Electrical,buildings
+DOB,Investigations and Discipline (IAD),buildings
+DOB,BEST/Site Safety,buildings
+DOB,Construction Safety Enforcement,buildings
+DOE,School Maintenance,buildings
+DHS,Homeless Person Assistance,homeless_encampment
+DHS,Encampment,homeless_encampment
+NYPD,Encampment,homeless_encampment
+DOHMH,Rodent,health
+DOHMH,Food Establishment,health
+DOHMH,Mobile Food Vendor,health
+DOHMH,Smoking or Vaping,health
+DOHMH,Smoking,health
+DOHMH,Food Poisoning,health
+DOHMH,Unsanitary Animal Pvt Property,health
+DOHMH,Unsanitary Pigeon Condition,health
+DOHMH,Standing Water,health
+DOHMH,Unleashed Dog,health
+DOHMH,Day Care,health
+DOHMH,Construction Lead Dust,health
+DOHMH,Non-Residential Heat,health
+DOHMH,Asbestos,health
+DOHMH,Illegal Animal Kept as Pet,health
+DOHMH,Indoor Sewage,health
+DOHMH,Harboring Bees/Wasps,health
+DOHMH,Mosquitoes,health
+DOHMH,Mold,health
+DOHMH,Drinking Water,health
+DOHMH,Beach/Pool/Sauna Complaint,health
+NYPD,Non-Emergency Police Matter,police_non_emergency
+NYPD,Drug Activity,police_non_emergency
+NYPD,Panhandling,police_non_emergency
+NYPD,Animal-Abuse,police_non_emergency
+NYPD,Traffic,police_non_emergency
+NYPD,Drinking,police_non_emergency
+NYPD,Bike/Roller/Skate Chronic,police_non_emergency
+NYPD,Bike/Roller/Skate,police_non_emergency
+NYPD,Urinating in Public,police_non_emergency
+NYPD,Disorderly Youth,police_non_emergency
+DSNY,Vendor Enforcement,obstruction_vendor
+DSNY,Obstruction,obstruction_vendor
+DOT,Outdoor Dining,obstruction_vendor
+DCWP,Consumer Complaint,consumer_licensing
+TLC,For Hire Vehicle Complaint,consumer_licensing
+TLC,Taxi Complaint,consumer_licensing
+TLC,Lost Property,consumer_licensing
+TLC,Taxi Report,consumer_licensing
+TLC,For Hire Vehicle Report,consumer_licensing
+TLC,Green Taxi Complaint,consumer_licensing
+OOS,Cannabis Retailer,consumer_licensing

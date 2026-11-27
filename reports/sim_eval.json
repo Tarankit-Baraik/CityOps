@@ -1,0 +1,117 @@
+{
+  "generated_at": "2026-11-26T22:00:08+00:00",
+  "snapshot": {
+    "snapshot_id": "3b62c4555c3e",
+    "rows": 16846374,
+    "min_created": "2022-01-01 00:00:00",
+    "max_created": "2026-10-31 23:59:52",
+    "max_updated_at": "2026-11-26 02:49:25.037000",
+    "unmapped_category_rows": 27004,
+    "raw_files": 58,
+    "raw_rows": 16846374
+  },
+  "month": "2025-03",
+  "tickets": 281284,
+  "assumptions": [
+    "Agency capacity per hour = closures in the 3 months ending with the simulated month / hours x capacity factor (constant all day).",
+    "Simulated resolution time = queue wait only; field work time is not modelled.",
+    "SLA = segment P90 from the train window (simulated, not an official target).",
+    "Severity weight: P1 breach = 3, other breaches = 1.",
+    "Results show policy effects under these assumptions, not real-world outcomes."
+  ],
+  "tier_share": {
+    "P3": 0.8048,
+    "P2": 0.1335,
+    "P1": 0.0617
+  },
+  "p2_risk_threshold": 0.25,
+  "hazard_types": [
+    "Asbestos",
+    "Damaged Tree",
+    "ELECTRIC",
+    "Elevator",
+    "Lead",
+    "Sewer",
+    "Snow or Ice",
+    "Traffic Signal Condition",
+    "Water System"
+  ],
+  "runs": {
+    "capacity_x1": {
+      "fifo": {
+        "breach_rate": 0.2104,
+        "weighted_breaches_per_1000": 221.3,
+        "breach_rate_by_tier": {
+          "P1": 0.0884,
+          "P2": 0.3574,
+          "P3": 0.1953
+        },
+        "median_wait_hours": 4.34,
+        "p90_wait_hours": 27.42,
+        "unprocessed": 0
+      },
+      "tiered": {
+        "breach_rate": 0.1885,
+        "weighted_breaches_per_1000": 188.5,
+        "breach_rate_by_tier": {
+          "P1": 0.0,
+          "P2": 0.0415,
+          "P3": 0.2274
+        },
+        "median_wait_hours": 2.86,
+        "p90_wait_hours": 19.67,
+        "unprocessed": 0
+      },
+      "deadline": {
+        "breach_rate": 0.177,
+        "weighted_breaches_per_1000": 177.0,
+        "breach_rate_by_tier": {
+          "P1": 0.0,
+          "P2": 0.3215,
+          "P3": 0.1666
+        },
+        "median_wait_hours": 0.99,
+        "p90_wait_hours": 16.77,
+        "unprocessed": 0
+      }
+    },
+    "capacity_x0.95": {
+      "fifo": {
+        "breach_rate": 0.3862,
+        "weighted_breaches_per_1000": 401.3,
+        "breach_rate_by_tier": {
+          "P1": 0.1226,
+          "P2": 0.6091,
+          "P3": 0.3694
+        },
+        "median_wait_hours": 13.84,
+        "p90_wait_hours": 49.66,
+        "unprocessed": 0
+      },
+      "tiered": {
+        "breach_rate": 0.3131,
+        "weighted_breaches_per_1000": 313.1,
+        "breach_rate_by_tier": {
+          "P1": 0.0,
+          "P2": 0.0425,
+          "P3": 0.382
+        },
+        "median_wait_hours": 8.94,
+        "p90_wait_hours": 45.83,
+        "unprocessed": 0
+      },
+      "deadline": {
+        "breach_rate": 0.3675,
+        "weighted_breaches_per_1000": 367.5,
+        "breach_rate_by_tier": {
+          "P1": 0.0,
+          "P2": 0.6173,
+          "P3": 0.3543
+        },
+        "median_wait_hours": 8.71,
+        "p90_wait_hours": 32.15,
+        "unprocessed": 0
+      }
+    }
+  }
+}
