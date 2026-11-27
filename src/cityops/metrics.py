@@ -137,6 +137,25 @@ def benchmark(con, complaint_type: str, agency: str | None = None, borough: str 
                       "(agencies that record only closure dates are flagged date_only; see /api/v1/data/quality)"}
 
 
+def open_past_sla(con, area: str = "borough", limit: int = 10) -> list[dict]:
+    """Requests still open at snapshot end whose age exceeds the simulated SLA (segment P90, trailing 12 months)."""
+    if area not in AREAS:
+        raise ValueError(f"area must be one of {AREAS}")
+    return _rows(con.execute(f"""
+        WITH snap AS (SELECT max(created_local) AS t FROM silver_requests),
+        p90 AS (
+            SELECT complaint_type, agency, quantile_cont(duration_hours, 0.9) AS q
+            FROM silver_requests, snap
+            WHERE duration_quality = 'valid' AND created_local >= snap.t - INTERVAL 12 MONTH
+            GROUP BY complaint_type, agency HAVING count(*) >= {MIN_SEGMENT_N}
+        )
+        SELECT s.{area} AS area, count(*) AS open_past_sla,
+               round(median(date_diff('hour', s.created_local, snap.t)) / 24.0, 1) AS median_age_days
+        FROM silver_requests s JOIN p90 USING (complaint_type, agency) CROSS JOIN snap
+        WHERE s.duration_quality = 'open' AND date_diff('second', s.created_local, snap.t) / 3600.0 > p90.q
+        GROUP BY ALL ORDER BY open_past_sla DESC LIMIT $limit""", {"limit": max(1, min(limit, MAX_ROWS))}))
+
+
 def hotspots(con, limit: int = 50) -> list[dict]:
     """Latest unusual weekly increases (precomputed by `python -m cityops.anomaly`)."""
     if not con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'anomalies'").fetchone()[0]:

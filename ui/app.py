@@ -32,7 +32,7 @@ def call(method: str, path: str, **kw):
     return r.json()
 
 
-page = st.sidebar.radio("Page", ["Triage queue", "Analytics", "Data quality", "Model evaluation"])
+page = st.sidebar.radio("Page", ["Triage queue", "Assistant", "Analytics", "Data quality", "Model evaluation"])
 snap = call("GET", "/api/v1/data/snapshot")
 if snap:
     st.sidebar.caption(f"Snapshot {snap['snapshot_id']} · {snap['rows']:,} requests · "
@@ -95,6 +95,34 @@ if page == "Triage queue":
             st.subheader("Audit log")
             st.dataframe(pd.DataFrame(t["history"])[["at", "actor", "from_state", "to_state", "reason"]],
                          hide_index=True, width="stretch")
+
+elif page == "Assistant":
+    st.header("Operations assistant")
+    st.caption("Answers come only from fixed, tested analytics functions; no free-form SQL.")
+    mode = st.radio("Mode", ["keyword", "gemini"], horizontal=True,
+                    help="keyword: rules, nothing leaves your machine. gemini: question goes to Gemini free tier.")
+    if mode == "gemini":
+        st.warning("Gemini free tier: Google may use what you type. Do not enter personal data.")
+    with st.form("ask"):
+        question = st.text_input("Question", "Which community boards have the most unresolved noise complaints?")
+        if st.form_submit_button("Ask"):
+            res = call("POST", "/api/v1/assistant/query", json={"question": question, "mode": mode})
+            if res:
+                st.write(res["answer"] or res.get("reason"))
+                if not res["refused"]:
+                    st.caption(f"Function: {res['tool']}({res['args']})")
+                    if res.get("answer_check"):
+                        st.caption(f"Number check: {res['answer_check']}")
+                    result = res["result"]
+                    st.dataframe(pd.DataFrame(result if isinstance(result, list) else [result]), hide_index=True)
+    st.subheader("Weekly briefing")
+    smode = st.radio("Briefing mode", ["template", "gemini"], horizontal=True)
+    if st.button("Generate briefing"):
+        res = call("GET", "/api/v1/summary", params={"mode": smode})
+        if res:
+            st.write(res["summary"])
+            if res["check"]:
+                st.caption(f"Number check: {res['check']}")
 
 elif page == "Analytics":
     st.header("Analytics")

@@ -117,6 +117,8 @@ With a Gemini key in `.env`, add LLM-generated training text and retrain:
 | `src/cityops/workflow.py` | Ticket state machine + append-only audit log (SQLite) |
 | `src/cityops/anomaly.py` | Duplicates, weekly EWMA hotspots, spike-injection evaluation |
 | `src/cityops/sim.py` | Replay simulator: FIFO vs tiered vs earliest-deadline-first |
+| `src/cityops/assistant.py` | Assistant: question → one allow-listed metric function (keyword or Gemini router) |
+| `src/cityops/summary.py` | Weekly briefing: SQL facts, template or Gemini prose with a number check |
 | `src/cityops/llm.py` | Gemini (AI Studio free tier) client: JSON output, retries, disk cache |
 | `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
 | `src/cityops/api.py` | FastAPI service |

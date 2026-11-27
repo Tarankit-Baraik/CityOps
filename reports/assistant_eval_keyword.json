@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-11-27T03:52:15+00:00",
+  "mode": "keyword",
+  "questions": 50,
+  "tool_accuracy": 1.0,
+  "tool_and_args_accuracy": 1.0,
+  "abstained_when_should": 1.0,
+  "wrongly_abstained": 0,
+  "note": "Golden set and keyword rules were written together (by the assistant author), so keyword scores are optimistic; add owner-written questions as a held-out set.",
+  "failures": []
+}

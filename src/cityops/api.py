@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field
 
-from cityops import config, duration, metrics, priority, textclf
+from cityops import assistant, config, duration, llm, metrics, priority, summary, textclf
 from cityops.workflow import TransitionError, Workflow
 
 app = FastAPI(
@@ -248,3 +248,33 @@ def analytics_hotspots(con: DB, limit: Annotated[int, Query(ge=1, le=metrics.MAX
         return metrics.hotspots(con, limit)
     except LookupError as e:
         raise HTTPException(404, str(e)) from None
+
+
+_VOCAB: dict[str, tuple[list[str], list[str]]] = {}  # snapshot_id -> (complaint types, categories)
+
+
+class AssistantRequest(BaseModel):
+    question: Annotated[str, Field(min_length=3, max_length=500)]
+    mode: Literal["keyword", "gemini"] = "keyword"
+
+
+@app.post("/api/v1/assistant/query")
+def assistant_query(body: AssistantRequest, con: DB) -> dict:
+    """Question -> one allow-listed metric function. gemini mode sends the question to Gemini free tier."""
+    snap = metrics.snapshot(con)["snapshot_id"]
+    if snap not in _VOCAB:
+        _VOCAB[snap] = assistant.vocab(con)
+    types, cats = _VOCAB[snap]
+    try:
+        return assistant.answer(body.question, body.mode, types, cats, con)
+    except llm.LLMError as e:
+        raise HTTPException(503, str(e)) from None
+
+
+@app.get("/api/v1/summary")
+def status_summary(con: DB, mode: Literal["template", "gemini"] = "template") -> dict:
+    """Weekly operations briefing. Numbers come from SQL; Gemini prose is rejected if it adds any number."""
+    try:
+        return summary.summarize(con, mode)
+    except llm.LLMError as e:
+        raise HTTPException(503, str(e)) from None
