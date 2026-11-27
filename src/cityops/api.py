@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field
 
-from cityops import assistant, config, duration, llm, metrics, priority, summary, textclf
+from cityops import assistant, config, duration, llm, metrics, priority, rag, summary, textclf
 from cityops.workflow import TransitionError, Workflow
 
 app = FastAPI(
@@ -276,5 +276,21 @@ def status_summary(con: DB, mode: Literal["template", "gemini"] = "template") ->
     """Weekly operations briefing. Numbers come from SQL; Gemini prose is rejected if it adds any number."""
     try:
         return summary.summarize(con, mode)
+    except llm.LLMError as e:
+        raise HTTPException(503, str(e)) from None
+
+
+class PolicyQuestion(BaseModel):
+    question: Annotated[str, Field(min_length=3, max_length=500)]
+    mode: Literal["extractive", "gemini"] = "extractive"
+
+
+@app.post("/api/v1/rag/query")
+def rag_query(body: PolicyQuestion) -> dict:
+    """Question over indexed official reports (MMR): cited excerpts, or a refusal when nothing matches."""
+    if not rag.INDEX.exists():
+        raise HTTPException(503, "no document index; put the MMR PDF in data/rag/ and run `python -m cityops.rag index`")
+    try:
+        return rag.answer(rag.load_index(rag.INDEX), body.question, body.mode)
     except llm.LLMError as e:
         raise HTTPException(503, str(e)) from None
