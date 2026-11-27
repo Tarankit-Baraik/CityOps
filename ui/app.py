@@ -123,6 +123,20 @@ elif page == "Assistant":
             st.write(res["summary"])
             if res["check"]:
                 st.caption(f"Number check: {res['check']}")
+    st.subheader("Policy documents (Mayor's Management Report)")
+    st.caption("Answers quote indexed official reports with page citations, or refuse when nothing matches.")
+    rmode = st.radio("Document answer mode", ["extractive", "gemini"], horizontal=True,
+                     help="extractive: quoted excerpts, no LLM. gemini: rephrased with [n] citations and a number check.")
+    with st.form("policy"):
+        pq = st.text_input("Question about agency targets or indicators", "What is the pothole repair target?")
+        if st.form_submit_button("Search reports"):
+            res = call("POST", "/api/v1/rag/query", json={"question": pq, "mode": rmode})
+            if res:
+                st.write(res["answer"])
+                if res.get("check"):
+                    st.caption(f"Check: {res['check']}")
+                for c in res["citations"]:
+                    st.caption(f"[{c['n']}] {c['source']} (score {c['score']})")
 
 elif page == "Analytics":
     st.header("Analytics")

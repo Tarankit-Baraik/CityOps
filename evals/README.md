@@ -26,3 +26,17 @@ synthetic (templates and Gemini), so scores on synthetic text are inflated.
 ## Columns
 
 `text,complaint_type,notes`
+
+# RAG retrieval questions
+
+`rag_questions.jsonl` measures retrieval over the indexed Mayor's Management Report (`python -m cityops.rag eval`).
+Write ~40 questions yourself after reading the PDF, one JSON object per line:
+
+```json
+{"question": "What share of potholes were repaired within 15 days?", "doc": "2026_mmr.pdf", "pages": [123]}
+{"question": "Who won the 2025 World Series?", "doc": "2026_mmr.pdf", "pages": []}
+```
+
+`pages` lists every page that answers the question (1-based, as the PDF viewer shows). An empty list marks an
+out-of-scope question that must retrieve nothing. Include ~8 out-of-scope questions. Use the results to set
+`rag.MIN_SCORE`, then freeze the file.

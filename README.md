@@ -102,6 +102,19 @@ With a Gemini key in `.env`, add LLM-generated training text and retrain:
 - Disk: ~0.6 GB raw Parquet + ~1.5 GB DuckDB.
 - Gemini free tier: Google may use what you send, so only public fields and synthetic prompts go to it.
 
+## Policy documents (RAG)
+
+nyc.gov blocks automated downloads, so download the Fiscal 2026 Mayor's Management Report in a browser
+(https://www.nyc.gov/assets/operations/downloads/pdf/mmr2026/2026_mmr.pdf) into `data/rag/`, then:
+
+```powershell
+.venv\Scripts\python -m cityops.rag index
+```
+
+```powershell
+.venv\Scripts\python -m cityops.rag ask "What share of potholes were repaired within 15 days?"
+```
+
 ## Static demo
 
 A frozen-snapshot demo page (no backend) lives in `demo/`. Rebuild its data and preview it locally:
@@ -136,6 +149,7 @@ and no build command, or GitHub Pages). It contains aggregates only, but publish
 | `src/cityops/summary.py` | Weekly briefing: SQL facts, template or Gemini prose with a number check |
 | `src/cityops/export_demo.py` | Aggregate-only JSON for the static demo |
 | `demo/` | Static demo page (`index.html` + `data.json`) |
+| `src/cityops/rag.py` | Cited retrieval over the Mayor's Management Report PDF (word + char TF-IDF, refusal floor) |
 | `src/cityops/llm.py` | Gemini (AI Studio free tier) client: JSON output, retries, disk cache |
 | `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
 | `src/cityops/api.py` | FastAPI service |
