@@ -11,7 +11,7 @@ import duckdb
 
 from cityops import config, metrics, summary
 
-REPORTS = ("baseline_eval", "duration_eval", "anomaly_eval", "sim_eval", "assistant_eval_keyword")
+REPORTS = ("baseline_eval", "duration_eval", "anomaly_eval", "sim_eval", "assistant_eval_keyword", "assistant_eval_gemini")
 OUT = Path("demo/data.json")
 
 

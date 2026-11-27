@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-11-27T13:17:36+00:00",
+  "mode": "gemini",
+  "questions": 50,
+  "tool_accuracy": 1.0,
+  "tool_and_args_accuracy": 0.8,
+  "abstained_when_should": 1.0,
+  "wrongly_abstained": 0,
+  "note": "Golden set and keyword rules were written together (by the assistant author), so keyword scores are optimistic; add owner-written questions as a held-out set.",
+  "failures": [
+    {
+      "question": "Which boroughs have the most rodent problems still open?",
+      "expected": "unresolved_by_area",
+      "got": "unresolved_by_area",
+      "args": {
+        "area": "borough",
+        "complaint_type": "rodent"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Typical resolution time for HEAT/HOT WATER in the Bronx?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "HEAT/HOT WATER"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "How long do Illegal Parking complaints take to close in Queens?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Illegal Parking"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "What is the duration benchmark for Noise - Residential handled by NYPD?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Noise - Residential"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Time to resolve Sewer issues in Brooklyn",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Sewer issues"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "What is the typical time to close a Blocked Driveway report in Staten Island?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Blocked Driveway"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Trend of homeless encampment reports by month",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "category",
+          "month"
+        ],
+        "category": "homeless_encampment"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "How many parking complaints were filed in Manhattan in 2025?",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "category": "parking",
+        "complaint_type": "parking complaints"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    }
+  ]
+}

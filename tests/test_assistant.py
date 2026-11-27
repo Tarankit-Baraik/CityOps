@@ -43,6 +43,14 @@ def test_malicious_model_output_is_refused(con, monkeypatch, route):
     assert con.execute("SELECT count(*) FROM silver_requests").fetchone()[0] > 0
 
 
+def test_route_schema_lists_args_and_eval_rejects_invalid_args():
+    args = assistant.route_schema(["noise"])["properties"]["args"]["properties"]
+    assert args["category"]["enum"] == ["noise"] and "BRONX" in args["borough"]["enum"] and "limit" not in args
+    assert assistant._validates({"tool": "benchmark", "args": {"complaint_type": "Noise"}})
+    assert not assistant._validates({"tool": "benchmark", "args": {"complaint_type": "Noise", "limit": 10}})
+    assert assistant._validates({"tool": None, "args": {}})
+
+
 def test_gemini_answer_with_invented_number_falls_back_to_template(con, monkeypatch):
     replies = iter([{"tool": "volume", "args": {"group_by": ["agency"]}}, {"answer": "NYPD had 987654 requests."}])
     monkeypatch.setattr(llm, "generate_json", lambda prompt, schema: next(replies))

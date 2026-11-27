@@ -34,10 +34,12 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
 ## textclf-tfidf-lr-v1 (complaint text to problem type)
 
 - **Does:** free-text complaint → top-3 problem types (40 classes) and their usual agency.
-- **Training text:** synthetic. Templates (deterministic, also the no-LLM mode) and optionally Gemini free-tier
-  generations. NYC 311 publishes no citizen-written text.
+- **Training text:** synthetic. 8,000 template rows (deterministic, also the no-LLM mode) and 4,000 Gemini
+  free-tier rows (`gemini-3.5-flash-lite`). NYC 311 publishes no citizen-written text.
 - **Result:** **not measured.** The only trusted test set (`evals/handwritten_complaints.csv`) is still empty.
-  The 0.985 accuracy on held-out template text is inflated and must not be quoted.
+  Same-source holdout accuracy (0.98) is inflated and must not be quoted. Cross-generator checks (still
+  synthetic): trained on templates and tested on Gemini text, macro-F1 0.550 and agency accuracy 0.685; trained on
+  Gemini and tested on templates, 0.714 and 0.836. Expect real text to score nearer these than the holdout.
 - **Safety:** user text goes only to TF-IDF; it is never sent to Gemini and is not logged. Below 0.5 probability
   the result is marked "needs human triage".
 
