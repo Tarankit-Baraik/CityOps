@@ -102,6 +102,21 @@ With a Gemini key in `.env`, add LLM-generated training text and retrain:
 - Disk: ~0.6 GB raw Parquet + ~1.5 GB DuckDB.
 - Gemini free tier: Google may use what you send, so only public fields and synthetic prompts go to it.
 
+## Static demo
+
+A frozen-snapshot demo page (no backend) lives in `demo/`. Rebuild its data and preview it locally:
+
+```powershell
+.venv\Scripts\python -m cityops.export_demo
+```
+
+```powershell
+.venv\Scripts\python -m http.server 8600 --bind 127.0.0.1 --directory demo
+```
+
+Open http://127.0.0.1:8600. To publish later, serve `demo/` as a static site (Vercel with project root `demo/`
+and no build command, or GitHub Pages). It contains aggregates only, but publishing makes them public.
+
 ## Layout
 
 | Path | Purpose |
@@ -119,6 +134,8 @@ With a Gemini key in `.env`, add LLM-generated training text and retrain:
 | `src/cityops/sim.py` | Replay simulator: FIFO vs tiered vs earliest-deadline-first |
 | `src/cityops/assistant.py` | Assistant: question → one allow-listed metric function (keyword or Gemini router) |
 | `src/cityops/summary.py` | Weekly briefing: SQL facts, template or Gemini prose with a number check |
+| `src/cityops/export_demo.py` | Aggregate-only JSON for the static demo |
+| `demo/` | Static demo page (`index.html` + `data.json`) |
 | `src/cityops/llm.py` | Gemini (AI Studio free tier) client: JSON output, retries, disk cache |
 | `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
 | `src/cityops/api.py` | FastAPI service |
