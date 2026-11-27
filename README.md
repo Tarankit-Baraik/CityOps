@@ -37,6 +37,7 @@ Three kinds of duration are labelled separately everywhere:
 | Hotspots, recall at 1% false alarms (spike 8×√mean) | **0.75** | 0.69 (trailing z-score) |
 | Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline-first |
 | Text classifier | not measured until the hand-written set exists | — |
+| Assistant router, tool + arguments correct (50 golden questions) | 0.80 Gemini | 1.00 keyword rules (in-sample: written with the questions) |
 
 The duration gain is small. At nominal capacity a simple deadline rule beats the tiered queue (17.7% vs 18.9%).
 Details, per-borough errors and caveats: [docs/model_cards.md](docs/model_cards.md) and

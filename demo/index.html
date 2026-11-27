@@ -252,6 +252,8 @@ function render(d) {
     rows.push({ c: "Hotspots (EWMA)", m: "recall @1% false alarms, 8×√mean spike", model: k8.z_ewma, base: k8.z_simple, n: "baseline: trailing z-score" });
   }
   if (k) rows.push({ c: "Assistant router (keyword)", m: "tool + args accuracy", model: k.tool_and_args_accuracy, base: "–", n: "in-sample, 50 questions" });
+  const g = r.assistant_eval_gemini;
+  if (g) rows.push({ c: "Assistant router (Gemini)", m: "tool + args accuracy", model: g.tool_and_args_accuracy, base: k ? k.tool_and_args_accuracy : "–", n: "same 50 questions; baseline = keyword rules" });
   rows.push({ c: "Text classifier", m: "hand-written test set", model: "not measured", base: "–", n: "training text is synthetic" });
   table("results", [{ key: "c", label: "Component" }, { key: "m", label: "Metric" }, { key: "model", label: "Model", num: true },
                     { key: "base", label: "Baseline", num: true }, { key: "n", label: "Note" }], rows);

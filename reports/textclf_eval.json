@@ -1,9 +1,10 @@
 {
   "model": "textclf-tfidf-lr-v1",
   "train_sources": [
-    "template"
+    "template",
+    "gemini"
   ],
-  "train_rows": 6400,
+  "train_rows": 9600,
   "classes": 40,
   "confidence_threshold": 0.5,
   "handwritten_trusted": {
@@ -11,26 +12,66 @@
     "note": "no rows yet in evals\\handwritten_complaints.csv; see evals/README.md"
   },
   "same_source_holdout_inflated": {
-    "n": 1600,
+    "n": 2400,
     "out_of_scope": 0,
-    "type_macro_f1": 0.9847,
-    "type_accuracy": 0.985,
-    "type_top3_accuracy": 1.0,
-    "agency_accuracy": 0.9988,
+    "type_macro_f1": 0.9827,
+    "type_accuracy": 0.9829,
+    "type_top3_accuracy": 0.9975,
+    "agency_accuracy": 0.9896,
     "agency_confusions": [
+      {
+        "true": "DSNY",
+        "pred": "DPR",
+        "n": 4
+      },
+      {
+        "true": "NYPD",
+        "pred": "HPD",
+        "n": 3
+      },
+      {
+        "true": "DOT",
+        "pred": "HPD",
+        "n": 3
+      },
+      {
+        "true": "DEP",
+        "pred": "NYPD",
+        "n": 2
+      },
+      {
+        "true": "DOT",
+        "pred": "DOB",
+        "n": 2
+      },
+      {
+        "true": "DOT",
+        "pred": "DPR",
+        "n": 1
+      },
       {
         "true": "NYPD",
         "pred": "DOT",
         "n": 1
       },
       {
-        "true": "DSNY",
-        "pred": "DOT",
+        "true": "HPD",
+        "pred": "DCWP",
+        "n": 1
+      },
+      {
+        "true": "HPD",
+        "pred": "DEP",
+        "n": 1
+      },
+      {
+        "true": "DOHMH",
+        "pred": "HPD",
         "n": 1
       }
     ],
-    "ece_top1": 0.0548,
-    "coverage_at_threshold": 0.9762,
-    "accuracy_when_accepted": 0.991
+    "ece_top1": 0.0838,
+    "coverage_at_threshold": 0.9621,
+    "accuracy_when_accepted": 0.9948
   }
 }
