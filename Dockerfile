@@ -6,9 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CITYOPS_DATA_DIR=/app/data
 
 WORKDIR /app
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md constraints.txt ./
 COPY src ./src
-RUN pip install ".[ui]"
+RUN pip install -c constraints.txt ".[ui]"
 COPY ui ./ui
 COPY evals ./evals
 

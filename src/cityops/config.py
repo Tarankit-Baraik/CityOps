@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -8,7 +9,7 @@ def _load_dotenv(path: Path = Path(".env")) -> None:
         for line in path.read_text(encoding="utf-8").splitlines():
             key, sep, value = line.partition("=")
             if sep and not line.lstrip().startswith("#"):
-                os.environ.setdefault(key.strip(), value.strip())
+                os.environ.setdefault(key.strip(), value.strip().strip("\"'"))  # KEY="v" means v, not "v"
 
 
 _load_dotenv()
@@ -21,6 +22,14 @@ DATA_DIR = Path(os.environ.get("CITYOPS_DATA_DIR", "data"))
 RAW_DIR = DATA_DIR / "raw"
 DB_PATH = DATA_DIR / "cityops.duckdb"
 REPORTS_DIR = Path("reports")
+# Evaluation reports served by the API and copied into the demo (one list, so the two cannot drift apart).
+REPORTS = ("baseline_eval", "duration_eval", "anomaly_eval", "sim_eval", "textclf_eval",
+           "assistant_eval_keyword", "assistant_eval_gemini", "rag_eval")
+
+
+def read_reports() -> dict:
+    return {name: json.loads(p.read_text(encoding="utf-8")) for name in REPORTS
+            if (p := REPORTS_DIR / f"{name}.json").exists()}
 
 # Every API field verified on 2026-11-27. A missing one aborts ingestion (schema drift).
 EXPECTED_FIELDS = {

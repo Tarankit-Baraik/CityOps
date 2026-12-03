@@ -3,7 +3,6 @@
 Run: uvicorn cityops.api:app --reload   (docs at /docs)
 """
 
-import json
 import sqlite3
 from collections.abc import Iterator
 from datetime import date
@@ -126,8 +125,7 @@ def duration_estimate(req: DurationRequest, con: DB) -> dict:
 
 @app.get("/api/v1/evaluation/summary")
 def evaluation_summary() -> dict:
-    reports = {name: json.loads(p.read_text()) for name in ("baseline_eval", "duration_eval", "anomaly_eval", "textclf_eval", "sim_eval")
-               if (p := config.REPORTS_DIR / f"{name}.json").exists()}
+    reports = config.read_reports()
     if not reports:
         raise HTTPException(404, "no evaluation yet; run `python -m cityops.baselines`")
     return reports
@@ -145,7 +143,7 @@ def request_estimate(unique_key: Annotated[str, PathParam(max_length=20)], con: 
         raise HTTPException(404, "unknown request")
     model = _model()
     return {"request": req[0],
-            "model_estimate": duration.score(con, model, unique_key) if model else None,
+            "model_estimate": duration.score(con, model, [unique_key]).get(unique_key) if model else None,
             "model_note": None if model else "no trained model; run `python -m cityops.duration`"}
 
 
@@ -176,11 +174,9 @@ class TransitionRequest(BaseModel):
     agency: Annotated[str, Field(max_length=20)] | None = None
 
 
-def _create(con, wf: Workflow, req: dict) -> dict:
+def _create(con, wf: Workflow, req: dict, risk: dict | None) -> dict:
     created = req["created_local"]
     suggestion = metrics.route(con, req["complaint_type"], as_of=created)  # history before intake only
-    model = _model()
-    risk = duration.score(con, model, req["unique_key"]) if model else None
     recs = suggestion["recommendations"]
     category = priority.category_of(con, recs[0]["agency"] if recs else None, req["complaint_type"])
     hotspot = priority.recent_hotspot(con, req["community_board"], category, created)
@@ -192,9 +188,12 @@ def _create(con, wf: Workflow, req: dict) -> dict:
 def tickets_import(body: ImportRequest, con: DB, wf: OPS) -> dict:
     """Replay historical requests created on `day` as new tickets (skips ones already imported)."""
     created = []
-    for req in metrics.intake(con, day=body.day, limit=body.limit):
+    reqs = metrics.intake(con, day=body.day, limit=body.limit)
+    model = _model()
+    risks = duration.score(con, model, [r["unique_key"] for r in reqs]) if model and reqs else {}
+    for req in reqs:
         try:
-            created.append(_create(con, wf, req)["id"])
+            created.append(_create(con, wf, req, risks.get(req["unique_key"]))["id"])
         except sqlite3.IntegrityError:
             continue
     return {"created": len(created), "ticket_ids": created}
@@ -288,9 +287,7 @@ class PolicyQuestion(BaseModel):
 @app.post("/api/v1/rag/query")
 def rag_query(body: PolicyQuestion) -> dict:
     """Question over indexed official reports (MMR): cited excerpts, or a refusal when nothing matches."""
-    if not rag.INDEX.exists():
-        raise HTTPException(503, "no document index; put the MMR PDF in data/rag/ and run `python -m cityops.rag index`")
     try:
         return rag.answer(rag.load_index(rag.INDEX), body.question, body.mode)
-    except llm.LLMError as e:
+    except (llm.LLMError, rag.RAGError) as e:
         raise HTTPException(503, str(e)) from None

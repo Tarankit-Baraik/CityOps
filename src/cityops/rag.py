@@ -16,7 +16,7 @@ Usage:
 import argparse
 import json
 import re
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
 
 import joblib
@@ -41,11 +41,19 @@ EMBED_DIR = config.MODELS_DIR / "embed"  # under data/ so Docker reuses it throu
 CHUNK_CHARS = 1500
 
 
+class RAGError(RuntimeError):
+    """Search cannot run (index or embedding model missing or out of date); the API answers 503."""
+
+
 @cache
 def _embedder():
     from fastembed import TextEmbedding  # imported here so the API starts without loading the model
 
-    return TextEmbedding(EMBED_MODEL, cache_dir=str(EMBED_DIR))
+    try:
+        return TextEmbedding(EMBED_MODEL, cache_dir=str(EMBED_DIR))
+    except Exception as e:  # files missing while offline (HF_HUB_OFFLINE), failed download, corrupt cache
+        raise RAGError(f"embedding model {EMBED_MODEL} is not available in {EMBED_DIR} ({type(e).__name__}); "
+                       "run `python -m cityops.rag index` once with network") from e
 
 
 def embed(texts: list[str], query: bool = False) -> np.ndarray:
@@ -140,9 +148,21 @@ def answer(index: dict, question: str, mode: str = "extractive", k: int = 3) -> 
     return result
 
 
-@cache
-def load_index(path: Path = INDEX) -> dict:
+@lru_cache(maxsize=1)
+def _read_index(path: Path, mtime_ns: int, size: int) -> dict:
     return joblib.load(path)
+
+
+def load_index(path: Path = INDEX) -> dict:
+    """Cached until the file changes, so a re-index is picked up without restarting the API."""
+    if not path.exists():
+        raise RAGError(f"no document index at {path}; put the MMR PDF in {RAG_DIR} and run `python -m cityops.rag index`")
+    st = path.stat()
+    index = _read_index(path, st.st_mtime_ns, st.st_size)
+    if index.get("embed_model") != EMBED_MODEL:  # older index: no embeddings, or vectors from another model
+        raise RAGError(f"index was built with {index.get('embed_model')!r}, search uses {EMBED_MODEL!r}; "
+                       "re-run `python -m cityops.rag index`")
+    return index
 
 
 def pages_with(index: dict, phrases: list[str]) -> dict[str, list[int]]:
