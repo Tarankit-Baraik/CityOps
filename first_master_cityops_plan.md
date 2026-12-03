@@ -5,7 +5,7 @@
 **Prepared:** 27 November 2026
 **Primary career target:** Applied AI / GenAI Engineer / LLM Application Engineer
 **Secondary career target:** AI Solutions Engineer / AI in Business
-**Operating constraint:** Public, reputable data; no paid APIs, datasets or models (LLM = Google AI Studio **free tier**, decided 27 Nov 2026); locally executable. Public hosting (Vercel or other) is an optional future aim, not a requirement.
+**Operating constraint:** Public, reputable data; no paid APIs, datasets or models (LLM = Google AI Studio **free tier**, decided 27 Nov 2026); locally executable. **Offline only** (owner decision, 27 Nov 2026): no public hosting; a demo video is recorded after the project ends.
 **Build order rule:** Core and functional parts first (data → metrics → baselines → models → workflow). UI polish, LLM features and hosting come after the core works and is tested.
 
 ---
@@ -27,7 +27,7 @@ By the end, CityOps must prove that the developer can:
 5. Evaluate models and LLM behaviour against verified test data.
 6. Prevent target leakage and evaluate on realistic future (temporal) cases.
 7. Handle untrusted text, bounded tool execution and auditability.
-8. Provide a reproducible local execution path (hosting optional).
+8. Provide a reproducible local execution path (offline only; no hosting).
 9. Explain limitations, failure modes, costs and measurable value honestly.
 
 ## 0.2 What this project is not
@@ -46,7 +46,7 @@ Build in vertical slices. Complete one usable workflow before adding features.
 
 **Required (core):** ingestion, data validation, quality flags, metric layer, baselines, one routing workflow, one duration/SLA-risk workflow, persistence with audit log, API, minimal UI, tests, evaluation, documentation.
 
-**Optional, only after the core works:** text classifier on synthetic narratives, assistant, RAG, queue simulator, anomaly detection beyond the baseline, Docker, Next.js UI, public hosting, multi-agent orchestration, extra models.
+**Optional, only after the core works:** text classifier on synthetic narratives, assistant, RAG, queue simulator, anomaly detection beyond the baseline, Docker, multi-agent orchestration, extra models. (Next.js UI and public hosting dropped: offline only.)
 
 A project is advanced because it handles real constraints and sound engineering decisions, not because it contains many frameworks.
 
@@ -624,17 +624,12 @@ Application baseline: explicit input schemas, request-size and rate limits, rest
 
 ---
 
-# 11. Deployment (optional, future)
+# 11. Deployment: offline only
 
-Local execution is the required path. Public hosting may or may not happen.
+Owner decision (27 Nov 2026): the project runs locally only; there is no public hosting (Vercel/GitHub Pages plan dropped). A demo video is recorded after the whole project ends.
 
-If hosting is pursued:
-
-- **Frontend:** Next.js on Vercel Hobby (personal, non-commercial only; re-check terms and quotas), in a clearly labelled **demo mode** backed by a small versioned JSON of precomputed results.
-- **Backend:** a live API needs real compute somewhere; it is not automatically free. Never claim a zero-cost live backend unless it runs and is tested.
-- Never put secrets in `NEXT_PUBLIC_*` variables.
-- Never run ingestion, model training, full-table processing or bulk LLM generation inside a serverless request handler.
-- **Local full stack:** Docker Compose (FastAPI + DuckDB file + SQLite; Gemini key passed as a server-side secret).
+- **Local full stack:** Docker Compose (FastAPI + DuckDB file + SQLite; Gemini key passed as a server-side secret), or the venv path in the README.
+- The static `demo/` page is viewed locally (`http.server` on 127.0.0.1) and used for the video.
 
 ---
 
@@ -756,13 +751,13 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] RAG code (`rag.py`, `POST /api/v1/rag/query`, UI box): `pypdf` 7.2.0 extraction (approved 27 Nov 2026), paragraph chunks that keep doc + page, word + character TF-IDF (handles plurals/inflections), refusal below `MIN_SCORE`, extractive cited answers by default; gemini mode must cite `[n]` excerpts and is rejected if it cites a missing excerpt, cites nothing, or states a number not in the excerpts; excerpts are delimited as data. 10 tests (retrieval, refusal, citation/number checks, injection text, API, hit@k eval).
 - [x] Index the real report (27 Nov 2026): the owner downloaded `2026_mmr.pdf` by hand (nyc.gov answers 403 to scripts); `python -m cityops.rag index` → 544 pages, 1,349 chunks. The 2024 and 2025 reports are kept in `data/rag/archive/` and not indexed: with three years indexed, older pages often outranked the 2026 page on the same topic. Gemini answer mode smoke-tested: cited answer accepted on an answerable question; a "not in the excerpts" reply was rejected (no citation) and the extractive answer used.
 - [x] Owner wrote 54 retrieval questions (44 answerable, 10 out-of-scope) in `evals/rag_questions.jsonl`. `MIN_SCORE` recalibrated from 0.20 (3-page fixture) to **0.09**: it keeps 29 of the 31 questions whose page TF-IDF retrieves at all; floors up to 0.13 drop right answers (29 → 21) without removing wrong ones. Result (`reports/rag_eval.json`, in-sample for the floor): hit@1 0.409, hit@3 0.591, hit@5 0.659; off-topic refused 5/10. Questions added later are held-out. `python -m cityops.rag pages "phrase" ...` lists the pages that contain every phrase, for writing new questions.
-- [ ] Decide on embeddings: 13 of 44 answerable questions never get the right page in the top 5 with TF-IDF (hit@5 ceiling 0.705), mostly informal wording ("men in service (cops)", "heighest budeget") and multi-page budget questions.
+- [x] Hybrid retrieval (owner decision, 27 Nov 2026): TF-IDF missed the right page for 13 of 44 answerable questions (hit@5 ceiling 0.705), mostly informal wording. Added local embeddings: `fastembed` 0.9.1 with `BAAI/bge-small-en-v1.5` (ONNX, 65 MB, cached in `data/models/embed`, no network after the first download; no torch). Score = 0.7 × embedding cosine + 0.3 × TF-IDF cosine, floor 0.50, both chosen on the same 54 questions by right − wrong answers (in-sample). Result (`reports/rag_eval.json`): hit@1 **0.545**, hit@3 **0.705**, hit@5 **0.750** (TF-IDF only: 0.409 / 0.591 / 0.659); off-topic refused **10/10** (was 5/10); wrong answers 17 → 6. Tests use a fake embedder, so CI downloads nothing.
 
 **Exit:** evaluation sets pass an agreed threshold (set before running).
 
 ## Phase 10 — Priority tiers, simulator, summaries (M)
 
-- [x] Tiers (`priority.py`): P1 = hazard problem type (`config.HAZARD_TYPES`, a **proposed list the owner must review**; HEAT/HOT WATER is left out because it is ~20% of requests), P2 = SLA breach probability ≥ 0.25 or a hotspot flag in one of the two complete weeks before the ticket, P3 = rest. Every tier carries its reasons.
+- [x] Tiers (`priority.py`): P1 = hazard problem type (`config.HAZARD_TYPES`; HEAT/HOT WATER is left out because it is 8.6% of 2025 requests), P2 = SLA breach probability ≥ 0.25 or a hotspot flag in one of the two complete weeks before the ticket, P3 = rest. Every tier carries its reasons.
 - [x] Tiers stored on tickets (SQLite schema v2 with a tested v1 → v2 migration), queue ordered by tier then risk, shown with reasons in the UI.
 - [x] Replay simulator (`sim.py`): one month of real 2025 tickets per agency queue, hourly slots, capacity = trailing-3-month closures per hour × factor; policies FIFO, tiered, and earliest-deadline-first (a no-ML baseline); results in §13.1.
 - [ ] Status summaries with a numeric-faithfulness check — moved to Phase 9 (the prose needs Gemini).
@@ -776,17 +771,17 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] Clean-copy setup test (27 Nov 2026): project copied without `.venv`/`data`, fresh venv (no system packages), `pip install -e ".[dev,ui]"` from the pins in 1 min 54 s, 56/56 tests pass; README pipeline run on one month (347,650 rows): ingest → silver → features → anomaly → API → ticket import with tiers all worked. With a single month the anomaly step has no test-window weeks and reports 0 alerts (expected).
 - [x] README leads with data semantics, the three duration labels and results vs baselines; `docs/model_cards.md` covers routing, duration/SLA risk, text classifier, anomaly and tiers.
 - Threat model and decisions log stay in this plan (§9, §1.2) rather than being copied into separate files.
-- [ ] Demo video (2–4 min) — owner.
+- [ ] Demo video (2–4 min) — owner, after the whole project ends.
 
 **Exit:** a new person can run it from the README.
 
-## Phase 12 — Optional hosting
+## Phase 12 — Static demo page (local only)
 
-- Owner decision (27 Nov 2026): a **static page + JSON** instead of Next.js (no build step, no second app to maintain), **built locally only**; deploying is a later, separate decision.
+- Owner decisions (27 Nov 2026): a **static page + JSON** instead of Next.js (no build step, no second app to maintain), **built and viewed locally only**; not deployed (offline only).
 - [x] `python -m cityops.export_demo` → `demo/data.json` (~99 KB): snapshot, monthly volume by category, data quality, agency stats, borough backlog / past-SLA, latest hotspots, the template briefing and the evaluation reports. Aggregates only; a test fails if request keys, coordinates or ZIP codes appear.
 - [x] `demo/index.html`: one static page, no dependencies. Demo-mode and 911 notice with the snapshot id and dates; stat tiles; monthly line chart (top 4 categories, palette validated light + dark, legend, end labels when they fit, crosshair tooltip, arrow-key reading, table view); results vs baselines; queue replay with its assumptions; briefing; backlog; hotspots; data quality. Light and dark themes.
 - [x] Checked in the browser pane: desktop (dark and light) and 375 px phone width (chart resizes to keep 12 px text, tables scroll inside their box, no page-level horizontal scroll, no console errors).
-- [ ] Deploy (owner, later): serve `demo/` as a static site — Vercel (project root `demo/`, no build command; Hobby is personal/non-commercial) or GitHub Pages. The data is aggregate public data, but publishing makes it public.
+- Deploy: dropped (owner decision, 27 Nov 2026: offline only).
 
 **Cut rule:** if time runs short, cut from the end (12 → 9), never thin the core (0–6).
 
@@ -808,14 +803,14 @@ Data: 16,846,374 requests created 2022-01-01 → 2026-10-31. Split: train 2022�
 | Text classifier | Hand-written set | **not measured yet** | — | Same-source holdout 0.98 is inflated; cross-generator macro-F1 0.550 (template → Gemini) / 0.714 (Gemini → template) shows the template-only model does not transfer |
 | Assistant router (keyword) | 50 golden questions: tool / tool+args / correct refusals | 1.00 / 1.00 / 1.00 | — | In-sample: rules and questions written together |
 | Assistant router (Gemini) | same 50 questions | 1.00 / 0.80 / 1.00 | keyword 1.00 / 1.00 / 1.00 | Prompt not tuned on these questions; misses are dropped filters |
-| RAG retrieval (2026 MMR) | hit@1 / @3 / @5 (44 answerable) · off-topic refused | 0.409 / 0.591 / 0.659 · 5/10 | — | Floor 0.09 set on these questions (in-sample) |
+| RAG retrieval (2026 MMR) | hit@1 / @3 / @5 (44 answerable) · off-topic refused | **0.545 / 0.705 / 0.750 · 10/10** (hybrid) | 0.409 / 0.591 / 0.659 · 5/10 (TF-IDF only) | Weight 0.7 and floor 0.50 set on these questions (in-sample) |
 
-Replay simulation, March 2025 (281,284 tickets; tiers P1 6.2%, P2 13.4%, P3 80.5%). Breach rate / severity-weighted breaches per 1,000 / P1 · P2 · P3 breach rates / median wait:
+Replay simulation, March 2025 (281,284 tickets; tiers P1 6.3%, P2 13.3%, P3 80.4%; hazard list as reviewed 28 Nov 2026). Breach rate / severity-weighted breaches per 1,000 / P1 · P2 · P3 breach rates / median wait:
 
 | Capacity | FIFO | Tiered | Earliest deadline first (no ML) |
 |---|---|---|---|
-| ×1.00 (trailing-3-month closure rate) | 21.0% / 221 / 8.8 · 35.7 · 19.5% / 4.3 h | 18.9% / 189 / **0** · **4.2** · 22.7% / 2.9 h | **17.7% / 177** / 0 · 32.2 · 16.7% / 1.0 h |
-| ×0.95 (5% short) | 38.6% / 401 / 12.3 · 60.9 · 36.9% / 13.8 h | **31.3% / 313** / **0** · **4.3** · 38.2% / 8.9 h | 36.8% / 368 / 0 · 61.7 · 35.4% / 8.7 h |
+| ×1.00 (trailing-3-month closure rate) | 21.0% / 222 / 8.9 · 35.9 · 19.5% / 4.3 h | 18.8% / 188 / **0** · **4.2** · 22.7% / 2.9 h | **17.7% / 177** / 0 · 32.3 · 16.7% / 1.0 h |
+| ×0.95 (5% short) | 38.6% / 402 / 12.6 · 61.1 · 36.9% / 13.8 h | **31.3% / 313** / **0** · **4.3** · 38.2% / 9.1 h | 36.8% / 368 / 0 · 62.0 · 35.4% / 8.7 h |
 
 Reading: at nominal capacity a simple deadline rule beats the tiered policy on total breaches; when capacity is 5% short, tiered wins clearly and is the only policy that keeps P2 (high-risk) breaches low. Tiered pays for this with slightly more P3 breaches. These are simulation results under the stated assumptions (queue wait only, constant capacity, simulated SLAs), not real-world outcomes.
 
@@ -865,7 +860,6 @@ Replace every bracket with a measured value from the pinned snapshot. Do not cop
 - Socrata API docs for the dataset: https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9
 - NYC Open Data — 311 dataset updates and schema changes: https://www.nyc.gov/opendata/news/all-news/311-Service-Requests-Updates
 - Mayor's Management Report (agency chapters): https://www.nyc.gov/site/operations/performance/mmr.page
-- Vercel Hobby plan (only if hosting): https://vercel.com/docs/plans/hobby
 - GitHub Actions limits: https://docs.github.com/en/actions/reference/limits
 
 Dataset facts in §1.3 were measured on 27 November 2026. NYC 311 is a live dataset; re-measure from the pinned snapshot before publishing any number.

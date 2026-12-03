@@ -1,7 +1,8 @@
 """Retrieval over official policy documents (Mayor's Management Report PDFs in data/rag/).
 
-Page-level chunks keep the page number for citations. Retrieval is TF-IDF (word 1-2 grams) with a score floor:
-below it the answer is a refusal, never a guess. Answers are extractive by default (no LLM); in gemini mode the
+Page-level chunks keep the page number for citations. Retrieval is hybrid: a weighted sum of TF-IDF cosine (word
+1-2 grams + char 3-5 grams) and local embedding cosine (bge-small via fastembed, ONNX, no network after the first
+model download), with a score floor: below it the answer is a refusal, never a guess. Answers are extractive by default (no LLM); in gemini mode the
 model may only rephrase the retrieved excerpts, must cite them as [n], and is rejected (extractive answer used)
 if it cites a missing excerpt or states a number that is not in the excerpts. Retrieved text is evidence, not
 instructions.
@@ -19,6 +20,7 @@ from functools import cache
 from pathlib import Path
 
 import joblib
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 from sklearn.pipeline import FeatureUnion, make_pipeline
@@ -29,10 +31,28 @@ from cityops import config, llm
 RAG_DIR = config.DATA_DIR / "rag"
 INDEX = RAG_DIR / "index.joblib"
 QUESTIONS = Path("evals/rag_questions.jsonl")
-# Calibrated 27 Nov 2026 on the owner's 54 questions (2026 MMR): 0.09 keeps 29 of the 31 questions whose page TF-IDF
-# retrieves at all and refuses 5/10 off-topic; higher floors drop right answers without removing wrong ones until 0.14.
-MIN_SCORE = 0.09
+# score = DENSE_WEIGHT * embedding cosine + (1 - DENSE_WEIGHT) * TF-IDF cosine. Both picked 27 Nov 2026 on the owner's
+# 54 questions (2026 MMR) by right - wrong answers (refusals count 0) over weights 0/0.3/0.5/0.7/1.0 and 0.01 floor
+# steps: 0.7 / 0.50 gives 33 right, 6 wrong; TF-IDF alone (0.09 floor) gave 29 right, 17 wrong.
+DENSE_WEIGHT = 0.7
+MIN_SCORE = 0.50
+EMBED_MODEL = "BAAI/bge-small-en-v1.5"
+EMBED_DIR = config.MODELS_DIR / "embed"  # under data/ so Docker reuses it through the bind mount
 CHUNK_CHARS = 1500
+
+
+@cache
+def _embedder():
+    from fastembed import TextEmbedding  # imported here so the API starts without loading the model
+
+    return TextEmbedding(EMBED_MODEL, cache_dir=str(EMBED_DIR))
+
+
+def embed(texts: list[str], query: bool = False) -> np.ndarray:
+    """L2-normalised embeddings; queries and passages use the model's own prefixes."""
+    model = _embedder()
+    vecs = np.array(list(model.query_embed(texts) if query else model.passage_embed(texts)), dtype=np.float32)
+    return vecs / np.maximum(np.linalg.norm(vecs, axis=1, keepdims=True), 1e-12)
 
 
 def extract(pdf: Path) -> list[dict]:
@@ -66,11 +86,19 @@ def build(chunks: list[dict]) -> dict:
         ("word", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")),
         ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)),
     ]), Normalizer())
-    return {"chunks": chunks, "vectorizer": vec, "matrix": vec.fit_transform([c["text"] for c in chunks])}
+    texts = [c["text"] for c in chunks]
+    return {"chunks": chunks, "vectorizer": vec, "matrix": vec.fit_transform(texts), "dense": embed(texts),
+            "embed_model": EMBED_MODEL}
+
+
+def score_chunks(index: dict, question: str) -> np.ndarray:
+    sparse = linear_kernel(index["vectorizer"].transform([question]), index["matrix"]).ravel()
+    dense = index["dense"] @ embed([question], query=True)[0]
+    return DENSE_WEIGHT * dense + (1 - DENSE_WEIGHT) * sparse
 
 
 def retrieve(index: dict, question: str, k: int = 5) -> list[dict]:
-    scores = linear_kernel(index["vectorizer"].transform([question]), index["matrix"]).ravel()
+    scores = score_chunks(index, question)
     top = scores.argsort()[::-1][:k]
     return [index["chunks"][i] | {"score": round(float(scores[i]), 4)} for i in top if scores[i] >= MIN_SCORE]
 
@@ -150,7 +178,8 @@ def evaluate(index: dict) -> dict:
             hits[k] += bool(want & set(got[:k]))
     n = len(rows) - refused_n
     return {"n_answerable": n, **{f"hit@{k}": round(v / n, 4) if n else None for k, v in hits.items()},
-            "n_out_of_scope": refused_n, "refused_correctly": refused_ok, "min_score": MIN_SCORE}
+            "n_out_of_scope": refused_n, "refused_correctly": refused_ok, "min_score": MIN_SCORE,
+            "dense_weight": DENSE_WEIGHT, "embed_model": index.get("embed_model")}
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -55,17 +55,21 @@ DURATION_CAT = ["complaint_type", "descriptor", "location_type", "agency", "boro
 DURATION_NUM = ["hour", "weekday", "month", "backlog_30d_agency_borough", "volume_7d_type_board"]
 MODELS_DIR = DATA_DIR / "models"
 
-# Priority tiers. PROPOSED list: the owner must review it before any claim is made about it.
-# HEAT/HOT WATER is left out on purpose: ~20% of all requests would make P1 meaningless.
+# Priority tiers. Reviewed 28 Nov 2026 against 2025 descriptors (P1 = 7.4% of 2025 requests).
+# Left out on purpose: HEAT/HOT WATER (8.6% of 2025, would make P1 meaningless); Lead (99.8% are test-kit
+# requests); Street Condition (cave-ins are 14%, the rest potholes).
+# shortcut: tiers match whole problem types, not descriptors; match (type, descriptor) if a mixed type matters.
 HAZARD_TYPES = {
     "Traffic Signal Condition": "traffic signal out or damaged",
     "Water System": "water main, hydrant or no-water condition",
     "Sewer": "sewer backup or catch-basin flooding",
     "Damaged Tree": "fallen or hanging tree or limb",
     "ELECTRIC": "electrical hazard in a home",
+    "Electrical": "defective or exposed wiring",
+    "SAFETY": "missing smoke/CO detector, window guard or fire escape defect",
     "Elevator": "elevator defect",
-    "Lead": "lead exposure",
     "Asbestos": "asbestos exposure",
+    "Hazardous Materials": "chemical or oil spill, chemical odor",
     "Snow or Ice": "snow or ice hazard",
 }
 P2_RISK = 0.25  # SLA breach probability at or above this -> P2 (2025 base rate is 12.4%)

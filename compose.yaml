@@ -13,6 +13,8 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      HF_HUB_OFFLINE: "1"  # embedding model comes from data/models/embed (run `rag index` on the host first)
 
   ui:
     build: .

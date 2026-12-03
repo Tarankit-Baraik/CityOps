@@ -47,5 +47,5 @@ array:
 .venv\Scripts\python -m cityops.rag pages "Broken and inoperative hydrants" "Fiscal 2026"
 ```
 
-`rag.MIN_SCORE` (0.09) was set on the first 54 questions (27 Nov 2026). Questions added after them are a held-out
-check: do not change `MIN_SCORE` because of them.
+`rag.MIN_SCORE` (0.50) and `rag.DENSE_WEIGHT` (0.7) were set on the first 54 questions (27 Nov 2026). Questions
+added after them are a held-out check: do not change either value because of them.
