@@ -62,7 +62,7 @@ added after them are a held-out check: do not change either value because of the
 - **Provenance:** the owner had an LLM draft the questions and labels from the public PDF (4 Dec 2026). Because an LLM
   wrote them, every label was checked against the PDF text before use: 121 of 128 rows have all their numbers on the
   cited pages, and the other 7 add percent changes the LLM computed. Those go in `derived_numbers` and are never
-  scored. `MMR059` was re-labelled as a false premise. `MMR095` has a `check` note: its period labels are inferred.
+  scored. `MMR059` was re-labelled as a false premise. `MMR095` now cites p.207 too, where its periods (2018-2022, 2019-2023) and the 12% rise are printed (checked 4 Dec 2026).
 - **Not inflated by wording:** the median share of question words found on the gold page is 0.67, the same as the
   owner's own questions, and no question repeats a calibration question.
 - **Fields:** `answerable`, `expected_behavior` (`answer`, `correct_false_premise`, `surface_source_conflict`,

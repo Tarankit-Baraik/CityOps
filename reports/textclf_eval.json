@@ -10,10 +10,10 @@
   "handwritten_trusted": {
     "n": 186,
     "out_of_scope": 0,
-    "type_macro_f1": 0.4319,
+    "type_macro_f1": 0.4144,
     "type_accuracy": 0.5108,
     "type_top3_accuracy": 0.7581,
-    "agency_accuracy": 0.6183,
+    "agency_accuracy": 0.6129,
     "agency_confusions": [
       {
         "true": "HPD",
@@ -28,6 +28,11 @@
       {
         "true": "HPD",
         "pred": "DOHMH",
+        "n": 4
+      },
+      {
+        "true": "DEP",
+        "pred": "HPD",
         "n": 4
       },
       {
@@ -59,16 +64,11 @@
         "true": "DOT",
         "pred": "DPR",
         "n": 3
-      },
-      {
-        "true": "DOT",
-        "pred": "NYPD",
-        "n": 2
       }
     ],
     "ece_top1": 0.12,
     "coverage_at_threshold": 0.3011,
-    "accuracy_when_accepted": 0.7857
+    "accuracy_when_accepted": 0.7679
   },
   "same_source_holdout_inflated": {
     "n": 2400,

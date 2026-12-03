@@ -28,10 +28,10 @@
     "gemini": {
       "mode": "gemini",
       "rows_with_facts": 102,
-      "fact_recall": 0.7275,
-      "rows_with_all_facts": 0.598,
+      "fact_recall": 0.725,
+      "rows_with_all_facts": 0.5882,
       "fact_recall_by_behavior": {
-        "answer": 0.7506,
+        "answer": 0.7479,
         "correct_false_premise": 0.4875,
         "surface_source_conflict": 0.5
       },
