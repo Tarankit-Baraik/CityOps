@@ -89,6 +89,22 @@ def test_priority_stored_and_orders_queue(wf):
     assert high["priority"] == "P1" and "hazard" in high["priority_reasons"]
 
 
+def test_concurrent_opens_do_not_lock(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "ops.sqlite"
+    Workflow(path).create(REQ, suggestion(), None)
+
+    def open_and_list(_):
+        w = Workflow(path)
+        try:
+            return len(w.list())
+        finally:
+            w.close()
+
+    assert set(ThreadPoolExecutor(16).map(open_and_list, range(300))) == {1}  # was "database is locked"
+
+
 def test_migrates_v1_database(tmp_path):
     path = tmp_path / "old.sqlite"
     con = sqlite3.connect(path)

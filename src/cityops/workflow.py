@@ -59,12 +59,15 @@ def _now() -> str:
 
 class Workflow:
     def __init__(self, path: Path | str):
-        self.con = sqlite3.connect(path)
+        self.con = sqlite3.connect(path, timeout=10)
         self.con.row_factory = sqlite3.Row
         self.con.execute("PRAGMA foreign_keys = ON")
+        start = self.con.execute("PRAGMA user_version").fetchone()[0]
         while (version := self.con.execute("PRAGMA user_version").fetchone()[0]) in MIGRATIONS:
             self.con.executescript(MIGRATIONS[version])
-        self.con.executescript(SCHEMA)
+        if start < 2:  # new or migrated file only: the schema script writes, and a write on every open locks readers
+            self.con.executescript(SCHEMA)
+            self.con.execute("PRAGMA journal_mode = WAL")  # readers no longer wait for a writer
 
     def close(self) -> None:
         self.con.close()

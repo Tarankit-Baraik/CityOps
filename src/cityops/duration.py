@@ -10,7 +10,7 @@ Usage: python -m cityops.duration [--sample 1000000]
 import argparse
 import json
 from datetime import UTC, date, datetime
-from functools import cache
+from functools import lru_cache
 from pathlib import Path
 
 import duckdb
@@ -129,21 +129,29 @@ def evaluate(model: dict, df: pd.DataFrame) -> dict:
     }
 
 
-@cache
-def load_model(path: Path) -> dict:
+@lru_cache(maxsize=4)
+def _read_model(path: Path, mtime_ns: int, size: int) -> dict:
     return joblib.load(path)
 
 
-def score(con, model: dict, unique_key: str) -> dict | None:
-    """Model estimate for one historical request (features are precomputed and point-in-time)."""
-    df = load(con, None, None, model["train"], keys=[unique_key])
+def load_model(path: Path) -> dict:
+    """Cached until the file changes, so a retrained model is picked up without restarting the API."""
+    st = path.stat()
+    return _read_model(path, st.st_mtime_ns, st.st_size)
+
+
+def score(con, model: dict, keys: list[str]) -> dict[str, dict]:
+    """Model estimates for historical requests, keyed by unique_key (features are precomputed, point-in-time).
+    One query for all keys: the train-window segment statistics are the slow part (~2 s per call)."""
+    df = load(con, None, None, model["train"], keys=keys)
     if df.empty:
-        return None
-    row = df.iloc[[0]]
-    return {"model_version": model["version"], "train_window": [str(d) for d in model["train"]],
-            "p50_hours": round(float(np.expm1(model["reg"].predict(row[FEATURES])[0])), 2),
-            "simulated_sla_hours": round(float(np.expm1(row.seg_p90.iloc[0])), 2),
-            "sla_breach_probability": round(float(model["cls"].predict_proba(row[FEATURES])[0, 1]), 4)}
+        return {}
+    p50 = np.expm1(model["reg"].predict(df[FEATURES]))
+    risk = model["cls"].predict_proba(df[FEATURES])[:, 1]
+    meta = {"model_version": model["version"], "train_window": [str(d) for d in model["train"]]}
+    return {k: meta | {"p50_hours": round(float(p), 2), "simulated_sla_hours": round(float(np.expm1(q)), 2),
+                       "sla_breach_probability": round(float(r), 4)}
+            for k, p, q, r in zip(df.unique_key, p50, df.seg_p90, risk)}
 
 
 def _window(text: str) -> tuple[date, date]:

@@ -98,9 +98,24 @@ def test_api_rag(tmp_path, monkeypatch, index):
     c = TestClient(app)
     assert c.post("/api/v1/rag/query", json={"question": "pothole target"}).status_code == 503
     joblib.dump(index, rag.INDEX)
-    rag.load_index.cache_clear()
     r = c.post("/api/v1/rag/query", json={"question": "pothole repair target"}).json()
     assert r["citations"][0]["source"] == "mmr.pdf p.12"
+    joblib.dump({k: v for k, v in index.items() if k != "embed_model"}, rag.INDEX)  # pre-embedding index
+    old = c.post("/api/v1/rag/query", json={"question": "pothole repair target"})
+    assert old.status_code == 503 and "re-run" in old.json()["detail"]  # reloaded on change, refused clearly
+
+
+def test_missing_embedding_model_is_a_clear_error(monkeypatch):
+    import fastembed
+
+    def offline(*args, **kwargs):
+        raise OSError("model files not found and HF_HUB_OFFLINE=1")
+
+    monkeypatch.setattr(fastembed, "TextEmbedding", offline)
+    rag._embedder.cache_clear()
+    with pytest.raises(rag.RAGError, match="rag index"):
+        rag._embedder()
+    rag._embedder.cache_clear()
 
 
 def test_eval_hit_at_k_and_out_of_scope(index, tmp_path, monkeypatch):

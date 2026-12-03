@@ -36,7 +36,7 @@ Three kinds of duration are labelled separately everywhere:
 | SLA risk, AUC / Brier | **0.706 / 0.1072** | 0.487 / 0.1092 (segment rate) |
 | Hotspots, recall at 1% false alarms (spike 8×√mean) | **0.75** | 0.69 (trailing z-score) |
 | Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline-first |
-| Text classifier | not measured until the hand-written set exists | — |
+| Text classifier, 150 hand-written complaints: macro-F1 / accuracy / top-3 / agency | **0.47 / 0.52 / 0.75 / 0.63** (template + Gemini text) | 0.40 / 0.45 / 0.66 / 0.60 (template text only) |
 | Assistant router, tool + arguments correct (50 golden questions) | 0.80 Gemini | 1.00 keyword rules (in-sample: written with the questions) |
 | Report search (RAG), right page in top 1 / 3 / 5 (44 owner questions) | **0.55 / 0.70 / 0.75** hybrid, off-topic refused 10/10 | 0.41 / 0.59 / 0.66 TF-IDF only, refused 5/10 |
 
@@ -72,7 +72,7 @@ and then the commands in the next section.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install -e ".[dev,ui]"
+.venv\Scripts\pip install -c constraints.txt -e ".[dev,ui]"
 .venv\Scripts\python -m cityops.ingest backfill --start 2022-01 --end 2026-10
 .venv\Scripts\python -m cityops.silver
 .venv\Scripts\python -m cityops.features

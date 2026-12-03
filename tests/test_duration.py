@@ -32,6 +32,16 @@ def test_model_learns_and_beats_weak_baseline():
     assert set(model["reg"][0].feature_names_in_) == set(duration.FEATURES)
 
 
+def test_score_batches_keys_and_matches_single(silver_db):
+    build_features(silver_db[0])
+    model = duration.train(synthetic()) | {"train": (date(2022, 1, 1), date(2023, 1, 1))}
+    with duckdb.connect(str(silver_db[0]), read_only=True) as con:
+        batch = duration.score(con, model, ["k1", "k4", "missing"])
+        single = duration.score(con, model, ["k4"])
+    assert set(batch) == {"k1", "k4"} and batch["k4"] == single["k4"]  # unknown keys are skipped, not errors
+    assert 0 <= batch["k1"]["sla_breach_probability"] <= 1
+
+
 def test_ece_perfect_and_bad():
     assert duration.ece(np.array([0, 1]), np.array([0.0, 1.0])) == 0
     assert duration.ece(np.array([0, 0]), np.array([0.95, 0.95])) > 0.9

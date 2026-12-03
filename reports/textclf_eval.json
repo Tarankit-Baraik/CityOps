@@ -8,8 +8,67 @@
   "classes": 40,
   "confidence_threshold": 0.5,
   "handwritten_trusted": {
-    "n": 0,
-    "note": "no rows yet in evals\\handwritten_complaints.csv; see evals/README.md"
+    "n": 150,
+    "out_of_scope": 0,
+    "type_macro_f1": 0.4719,
+    "type_accuracy": 0.52,
+    "type_top3_accuracy": 0.7467,
+    "agency_accuracy": 0.6333,
+    "agency_confusions": [
+      {
+        "true": "HPD",
+        "pred": "DPR",
+        "n": 5
+      },
+      {
+        "true": "DOB",
+        "pred": "DEP",
+        "n": 4
+      },
+      {
+        "true": "HPD",
+        "pred": "DEP",
+        "n": 3
+      },
+      {
+        "true": "NYPD",
+        "pred": "DOT",
+        "n": 3
+      },
+      {
+        "true": "DSNY",
+        "pred": "DOT",
+        "n": 2
+      },
+      {
+        "true": "HPD",
+        "pred": "DOT",
+        "n": 2
+      },
+      {
+        "true": "DSNY",
+        "pred": "DCWP",
+        "n": 2
+      },
+      {
+        "true": "DPR",
+        "pred": "DOHMH",
+        "n": 2
+      },
+      {
+        "true": "DPR",
+        "pred": "NYPD",
+        "n": 2
+      },
+      {
+        "true": "HPD",
+        "pred": "DCWP",
+        "n": 2
+      }
+    ],
+    "ece_top1": 0.1175,
+    "coverage_at_threshold": 0.3067,
+    "accuracy_when_accepted": 0.8043
   },
   "same_source_holdout_inflated": {
     "n": 2400,

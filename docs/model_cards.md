@@ -36,8 +36,12 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
 - **Does:** free-text complaint → top-3 problem types (40 classes) and their usual agency.
 - **Training text:** synthetic. 8,000 template rows (deterministic, also the no-LLM mode) and 4,000 Gemini
   free-tier rows (`gemini-3.5-flash-lite`). NYC 311 publishes no citizen-written text.
-- **Result:** **not measured.** The only trusted test set (`evals/handwritten_complaints.csv`) is still empty.
-  Same-source holdout accuracy (0.98) is inflated and must not be quoted. Cross-generator checks (still
+- **Result (trusted, 150 hand-written complaints, 31 classes):** macro-F1 **0.472**, accuracy 0.520, top-3 0.747,
+  agency accuracy 0.633, ECE 0.118. 30.7% of texts clear the 0.5 confidence threshold, and 80.4% of those are right;
+  the rest go to human triage. Training on template text only scores 0.403. Same-source holdout accuracy (0.98) is
+  inflated and must not be quoted.
+- **Limits:** the test set has no `WATER LEAK` rows and only 1–2 rows per noise type, so those boundaries are barely
+  measured. Biggest agency confusions: HPD → DPR (5), DOB → DEP (4), HPD → DEP (3). Cross-generator checks (still
   synthetic): trained on templates and tested on Gemini text, macro-F1 0.550 and agency accuracy 0.685; trained on
   Gemini and tested on templates, 0.714 and 0.836. Expect real text to score nearer these than the holdout.
 - **Safety:** user text goes only to TF-IDF; it is never sent to Gemini and is not logged. Below 0.5 probability

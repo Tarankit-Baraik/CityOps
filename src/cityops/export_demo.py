@@ -11,8 +11,6 @@ import duckdb
 
 from cityops import config, metrics, summary
 
-REPORTS = ("baseline_eval", "duration_eval", "anomaly_eval", "sim_eval", "assistant_eval_keyword", "assistant_eval_gemini",
-           "rag_eval")
 OUT = Path("demo/data.json")
 
 
@@ -31,8 +29,7 @@ def build(con) -> dict:
         "past_sla_by_borough": metrics.open_past_sla(con, "borough"),
         "hotspots": hot,
         "briefing": summary.summarize(con)["summary"],
-        "reports": {name: json.loads(p.read_text()) for name in REPORTS
-                    if (p := config.REPORTS_DIR / f"{name}.json").exists()},
+        "reports": config.read_reports(),
     }
 
 
