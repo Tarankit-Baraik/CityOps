@@ -121,7 +121,10 @@ def read_csv(path: Path) -> list[dict]:
     if not path.exists():
         return []
     with path.open(encoding="utf-8", newline="") as f:
-        return [r for r in csv.DictReader(f) if r.get("text", "").strip()]
+        reader = csv.DictReader(f)
+        if not {"text", "complaint_type"} <= set(reader.fieldnames or []):  # a lost header silently eats every row
+            raise ValueError(f"{path}: first line must be the header text,complaint_type,... (got {reader.fieldnames})")
+        return [r for r in reader if r.get("text", "").strip()]
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
