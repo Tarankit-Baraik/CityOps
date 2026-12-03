@@ -1,8 +1,10 @@
 {
+  "set": "evals/rag_questions.jsonl",
   "n_answerable": 44,
   "hit@1": 0.5455,
   "hit@3": 0.7045,
   "hit@5": 0.75,
+  "all_pages@5": 0.5682,
   "n_out_of_scope": 10,
   "refused_correctly": 10,
   "min_score": 0.5,

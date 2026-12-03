@@ -49,3 +49,26 @@ array:
 
 `rag.MIN_SCORE` (0.50) and `rag.DENSE_WEIGHT` (0.7) were set on the first 54 questions (27 Nov 2026). Questions
 added after them are a held-out check: do not change either value because of them.
+
+# RAG held-out set
+
+`rag_heldout.jsonl` holds 128 questions over `2026_mmr.pdf` and is a **test set only**: never tune `MIN_SCORE`,
+`DENSE_WEIGHT`, the answer prompt or the chunking on it. Run it with:
+
+```powershell
+.venv\Scripts\python -m cityops.rag eval --set heldout --answers extractive gemini
+```
+
+- **Provenance:** the owner had an LLM draft the questions and labels from the public PDF (4 Dec 2026). Because an LLM
+  wrote them, every label was checked against the PDF text before use: 121 of 128 rows have all their numbers on the
+  cited pages, and the other 7 add percent changes the LLM computed. Those go in `derived_numbers` and are never
+  scored. `MMR059` was re-labelled as a false premise. `MMR095` has a `check` note: its period labels are inferred.
+- **Not inflated by wording:** the median share of question words found on the gold page is 0.67, the same as the
+  owner's own questions, and no question repeats a calibration question.
+- **Fields:** `answerable`, `expected_behavior` (`answer`, `correct_false_premise`, `surface_source_conflict`,
+  `abstain`, `ask_clarifying_question`), `pages` (gold evidence; for unanswerable rows, where the absence is shown),
+  `facts` (report figures a right answer must show, each printed on a gold page), `ground_truth` (for reading only).
+- **Scoring is deterministic, with no LLM judge:** retrieval hit@k and all_pages@5 on answerable rows; `fact_recall`
+  = share of `facts` shown (extractive: the cited excerpts; gemini: the prose); refusals on unanswerable and
+  ambiguous rows. Text-only answers (definitions, names) are scored on retrieval only.
+- The 3-K enrollment conflict (`MMR037`, p.42: narrative 43,083 vs table 43,678) is in the source itself.

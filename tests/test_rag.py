@@ -1,3 +1,4 @@
+import json
 import re
 
 import numpy as np
@@ -122,6 +123,34 @@ def test_eval_hit_at_k_and_out_of_scope(index, tmp_path, monkeypatch):
     q = tmp_path / "q.jsonl"
     q.write_text('{"question": "pothole repair target", "doc": "mmr.pdf", "pages": [12]}\n'
                  '{"question": "best pizza in Brooklyn", "doc": "mmr.pdf", "pages": []}\n', encoding="utf-8")
-    monkeypatch.setattr(rag, "QUESTIONS", q)
-    r = rag.evaluate(index)
+    r = rag.evaluate(index, q)
     assert r["hit@1"] == 1.0 and r["n_out_of_scope"] == 1 and r["refused_correctly"] == 1
+
+
+@pytest.mark.parametrize("reply, refused, used", [
+    ({"answer": "The excerpts give no borough breakdown.", "answerable": False}, True, "gemini (not answerable)"),
+    ({"answer": "Not given, but probably 12345.", "answerable": False}, False, "extractive (gemini answer rejected)"),
+    ({"answer": "Potholes: 98.2% within 15 days [1].", "answerable": True}, False, "gemini"),
+])
+def test_gemini_may_abstain_but_not_invent(index, monkeypatch, reply, refused, used):
+    monkeypatch.setattr(llm, "generate_json", lambda prompt, schema: reply)
+    out = rag.answer(index, "pothole repair target", "gemini")
+    assert out["refused"] is refused and out["check"]["used"] == used
+    assert out["citations"]  # the evidence that was searched stays visible on a refusal
+
+
+def test_heldout_eval_scores_retrieval_abstention_and_facts(index, tmp_path, monkeypatch):
+    q = tmp_path / "h.jsonl"
+    rows = [{"question": "pothole repair target", "doc": "mmr.pdf", "pages": [12], "answerable": True,
+             "expected_behavior": "answer", "facts": ["98.2", "100"]},
+            {"question": "pothole repairs by borough", "doc": "mmr.pdf", "pages": [12], "answerable": False,
+             "expected_behavior": "abstain", "facts": []}]
+    q.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    replies = iter([{"answer": "98.2% against a 100% target [1].", "answerable": True},
+                    {"answer": "No borough figures in the excerpts.", "answerable": False}])
+    monkeypatch.setattr(llm, "generate_json", lambda prompt, schema: next(replies))
+    r = rag.evaluate(index, q, ("extractive", "gemini"))
+    assert r["hit@1"] == 1.0 and r["n_out_of_scope"] == 1 and r["refused_correctly"] == 0  # on-topic: floor can't tell
+    assert r["answers"]["extractive"]["fact_recall"] == 1.0 and r["answers"]["extractive"]["unanswerable_refused"] == 0
+    g = r["answers"]["gemini"]
+    assert g["fact_recall"] == 1.0 and g["unanswerable_refused"] == 1 and g["answerable_refused"] == 0

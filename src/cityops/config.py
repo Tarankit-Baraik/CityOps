@@ -24,7 +24,7 @@ DB_PATH = DATA_DIR / "cityops.duckdb"
 REPORTS_DIR = Path("reports")
 # Evaluation reports served by the API and copied into the demo (one list, so the two cannot drift apart).
 REPORTS = ("baseline_eval", "duration_eval", "anomaly_eval", "sim_eval", "textclf_eval",
-           "assistant_eval_keyword", "assistant_eval_gemini", "rag_eval")
+           "assistant_eval_keyword", "assistant_eval_gemini", "rag_eval", "rag_eval_heldout")
 
 
 def read_reports() -> dict:

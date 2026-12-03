@@ -1,6 +1,7 @@
 import json
 
 import duckdb
+import pytest
 from fastapi.testclient import TestClient
 
 from cityops import config, llm, textclf
@@ -59,3 +60,12 @@ def test_train_evaluate_predict_and_api(tmp_path, monkeypatch):
     assert r["recommendations"][0]["complaint_type"] == "Street Condition"
     assert r["recommendations"][0]["agency"] == "DOT"
     assert TestClient(app).post("/api/v1/requests/classify", json={"text": ""}).status_code == 422
+
+
+def test_read_csv_refuses_a_file_without_its_header(tmp_path):
+    good, bad = tmp_path / "good.csv", tmp_path / "bad.csv"
+    good.write_text('text,complaint_type,notes\n"rats in my basement","Rodent",""\n\n', encoding="utf-8")
+    bad.write_text('"rats in my basement","Rodent",""\n"no heat","HEAT/HOT WATER",""\n', encoding="utf-8")
+    assert [r["complaint_type"] for r in textclf.read_csv(good)] == ["Rodent"]
+    with pytest.raises(ValueError, match="header"):
+        textclf.read_csv(bad)  # used to return [] and report "no rows yet"
