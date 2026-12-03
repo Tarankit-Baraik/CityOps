@@ -1,3 +1,6 @@
+import re
+
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -13,10 +16,31 @@ PAGES = [
 ]
 
 
+SYNONYMS = {"potholes": 0, "pothole": 0, "refuse": 1, "trash": 1, "garbage": 1, "heat": 2}
+
+
+def fake_embed(texts, query=False):
+    """Stand-in for the bge model (no download in tests): one dimension per synonym group."""
+    out = np.zeros((len(texts), 3), dtype=np.float32)
+    for i, t in enumerate(texts):
+        for w in re.findall(r"[a-z]+", t.lower()):
+            if w in SYNONYMS:
+                out[i, SYNONYMS[w]] += 1
+    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+
+
 @pytest.fixture
 def index(monkeypatch):
     monkeypatch.setattr(rag, "MIN_SCORE", 0.20)  # a 3-page corpus scores higher than the real MMR; 0.20 splits it
+    monkeypatch.setattr(rag, "embed", fake_embed)
     return rag.build(rag.chunk(PAGES))
+
+
+def test_embeddings_find_paraphrases_tfidf_misses(index, monkeypatch):
+    monkeypatch.setattr(rag, "DENSE_WEIGHT", 0.0)
+    assert rag.retrieve(index, "is trash picked up?") == []  # no shared words with the refuse page
+    monkeypatch.setattr(rag, "DENSE_WEIGHT", 0.5)
+    assert rag.retrieve(index, "is trash picked up?")[0]["page"] == 40
 
 
 def test_chunks_keep_pages_and_split_long_text():

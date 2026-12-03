@@ -54,7 +54,8 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
 
 ## Priority tiers (rule, not a model)
 
-- P1 = hazard problem type (proposed list in `config.HAZARD_TYPES`, **needs owner review**), P2 = SLA risk ≥ 0.25 or
-  a recent hotspot, P3 = rest. In a replay of March 2025, tiered ordering cut breaches from 38.6% (FIFO) to 31.3%
-  when capacity was 5% short, but a simple earliest-deadline rule did better at nominal capacity (17.7% vs 18.9%).
+- P1 = hazard problem type (`config.HAZARD_TYPES`, 11 types reviewed 28 Nov 2026 against 2025 descriptors), P2 = SLA
+  risk ≥ 0.25 or a recent hotspot, P3 = rest. In a replay of March 2025, tiered ordering cut breaches from 38.6% (FIFO)
+  to 31.3% when capacity was 5% short, but a simple earliest-deadline rule did better at nominal capacity (17.7% vs
+  18.8%).
   Simulation only; see `reports/sim_eval.json` for assumptions.

@@ -38,9 +38,9 @@ Three kinds of duration are labelled separately everywhere:
 | Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline-first |
 | Text classifier | not measured until the hand-written set exists | — |
 | Assistant router, tool + arguments correct (50 golden questions) | 0.80 Gemini | 1.00 keyword rules (in-sample: written with the questions) |
-| Report search (RAG), right page in top 1 / 3 / 5 (44 owner questions) | 0.41 / 0.59 / 0.66 | — (off-topic refused 5/10) |
+| Report search (RAG), right page in top 1 / 3 / 5 (44 owner questions) | **0.55 / 0.70 / 0.75** hybrid, off-topic refused 10/10 | 0.41 / 0.59 / 0.66 TF-IDF only, refused 5/10 |
 
-The duration gain is small. At nominal capacity a simple deadline rule beats the tiered queue (17.7% vs 18.9%).
+The duration gain is small. At nominal capacity a simple deadline rule beats the tiered queue (17.7% vs 18.8%).
 Details, per-borough errors and caveats: [docs/model_cards.md](docs/model_cards.md) and
 [first_master_cityops_plan.md §13.1](first_master_cityops_plan.md).
 
@@ -113,6 +113,9 @@ nyc.gov blocks automated downloads, so download the Fiscal 2026 Mayor's Manageme
 .venv\Scripts\python -m cityops.rag index
 ```
 
+The first index downloads the embedding model (`BAAI/bge-small-en-v1.5`, ONNX, ~65 MB) from Hugging Face into
+`data/models/embed`; after that, search runs offline (Docker reuses it through the `data/` mount).
+
 ```powershell
 .venv\Scripts\python -m cityops.rag ask "What share of potholes were repaired within 15 days?"
 ```
@@ -135,8 +138,7 @@ A frozen-snapshot demo page (no backend) lives in `demo/`. Rebuild its data and 
 .venv\Scripts\python -m http.server 8600 --bind 127.0.0.1 --directory demo
 ```
 
-Open http://127.0.0.1:8600. To publish later, serve `demo/` as a static site (Vercel with project root `demo/`
-and no build command, or GitHub Pages). It contains aggregates only, but publishing makes them public.
+Open http://127.0.0.1:8600. The project is offline only: the page is viewed locally and not published.
 
 ## Layout
 
@@ -157,7 +159,7 @@ and no build command, or GitHub Pages). It contains aggregates only, but publish
 | `src/cityops/summary.py` | Weekly briefing: SQL facts, template or Gemini prose with a number check |
 | `src/cityops/export_demo.py` | Aggregate-only JSON for the static demo |
 | `demo/` | Static demo page (`index.html` + `data.json`) |
-| `src/cityops/rag.py` | Cited retrieval over the Mayor's Management Report PDF (word + char TF-IDF, refusal floor) |
+| `src/cityops/rag.py` | Cited retrieval over the Mayor's Management Report PDF (local embeddings + TF-IDF, refusal floor) |
 | `src/cityops/llm.py` | Gemini (AI Studio free tier) client: JSON output, retries, disk cache |
 | `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
 | `src/cityops/api.py` | FastAPI service |

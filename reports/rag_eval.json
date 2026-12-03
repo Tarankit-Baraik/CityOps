@@ -1,9 +1,11 @@
 {
   "n_answerable": 44,
-  "hit@1": 0.4091,
-  "hit@3": 0.5909,
-  "hit@5": 0.6591,
+  "hit@1": 0.5455,
+  "hit@3": 0.7045,
+  "hit@5": 0.75,
   "n_out_of_scope": 10,
-  "refused_correctly": 5,
-  "min_score": 0.09
+  "refused_correctly": 10,
+  "min_score": 0.5,
+  "dense_weight": 0.7,
+  "embed_model": "BAAI/bge-small-en-v1.5"
 }
