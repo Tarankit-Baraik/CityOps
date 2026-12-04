@@ -45,3 +45,14 @@ def test_hotspots_404_until_anomaly_table_exists(silver_db):
                     "'noise' AS category, 50 AS unique_requests, 12.0::DOUBLE AS expected, 6.1::DOUBLE AS z_ewma")
     r = client.get("/api/v1/analytics/hotspots", params={"limit": 5})
     assert r.status_code == 200 and r.json()[0]["z_ewma"] == 6.1
+
+
+def test_grid_counts_cells_and_drops_bad_points(silver_db):
+    import duckdb
+
+    with duckdb.connect(str(silver_db[0])) as con:
+        con.execute("UPDATE silver_requests SET latitude = 40.7001, longitude = -73.9501")
+        con.execute("UPDATE silver_requests SET latitude = 0, longitude = 0 WHERE unique_key = 'k1'")
+    body = client.get("/api/v1/analytics/grid").json()
+    assert len(body["cells"]) == 1 and body["cells"][0]["requests"] == silver_db[2] - 1
+    assert client.get("/api/v1/analytics/grid", params={"category": "nope"}).json()["cells"] == []

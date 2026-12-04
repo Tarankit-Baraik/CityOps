@@ -156,6 +156,28 @@ def open_past_sla(con, area: str = "borough", limit: int = 10) -> list[dict]:
         GROUP BY ALL ORDER BY open_past_sla DESC LIMIT $limit""", {"limit": max(1, min(limit, MAX_ROWS))}))
 
 
+# ~1 km square cells at NYC's latitude (1° lat ≈ 111 km, 1° lon ≈ 84 km at 40.7°N); NYC bounding box.
+GRID_DLAT, GRID_DLON = 0.009, 0.0119
+GRID_BOX = (40.45, 40.95, -74.30, -73.65)  # lat min/max, lon min/max: drops (0, 0) and other bad points
+GRID_MIN_N = 10  # cells with fewer requests are suppressed (privacy, noise)
+
+
+def grid(con, start: date | None = None, end: date | None = None, category: str | None = None) -> list[dict]:
+    """Request counts per ~1 km square cell: cell index (i, j), centre, count and the busiest category."""
+    where, params = _filters(start, end, {"category": category})
+    params |= {"dlat": GRID_DLAT, "dlon": GRID_DLON, "min_n": GRID_MIN_N, "la0": GRID_BOX[0], "la1": GRID_BOX[1],
+               "lo0": GRID_BOX[2], "lo1": GRID_BOX[3]}
+    return _rows(con.execute(f"""
+        WITH c AS (
+            SELECT floor(latitude / $dlat)::INT AS i, floor(longitude / $dlon)::INT AS j, category, count(*) AS n
+            FROM silver_requests
+            WHERE {where} AND latitude BETWEEN $la0 AND $la1 AND longitude BETWEEN $lo0 AND $lo1
+            GROUP BY ALL)
+        SELECT i, j, round((i + 0.5) * $dlat, 5) AS lat, round((j + 0.5) * $dlon, 5) AS lon,
+               sum(n)::BIGINT AS requests, arg_max(category, n) AS top_category
+        FROM c GROUP BY i, j HAVING sum(n) >= $min_n ORDER BY requests DESC""", params))
+
+
 def hotspots(con, limit: int = 50) -> list[dict]:
     """Latest unusual weekly increases (precomputed by `python -m cityops.anomaly`)."""
     if not con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'anomalies'").fetchone()[0]:

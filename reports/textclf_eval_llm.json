@@ -1,0 +1,134 @@
+{
+  "model": "textclf-tfidf-lr-v1",
+  "trained_on": [
+    "template",
+    "gemini"
+  ],
+  "handwritten_trusted": {
+    "n": 186,
+    "out_of_scope": 0,
+    "type_macro_f1": 0.4144,
+    "type_accuracy": 0.5108,
+    "type_top3_accuracy": 0.7581,
+    "agency_accuracy": 0.6129,
+    "agency_confusions": [
+      {
+        "true": "HPD",
+        "pred": "DPR",
+        "n": 7
+      },
+      {
+        "true": "DOB",
+        "pred": "DEP",
+        "n": 4
+      },
+      {
+        "true": "HPD",
+        "pred": "DOHMH",
+        "n": 4
+      },
+      {
+        "true": "DEP",
+        "pred": "HPD",
+        "n": 4
+      },
+      {
+        "true": "NYPD",
+        "pred": "DEP",
+        "n": 3
+      },
+      {
+        "true": "HPD",
+        "pred": "DEP",
+        "n": 3
+      },
+      {
+        "true": "DPR",
+        "pred": "NYPD",
+        "n": 3
+      },
+      {
+        "true": "NYPD",
+        "pred": "DOT",
+        "n": 3
+      },
+      {
+        "true": "DSNY",
+        "pred": "HPD",
+        "n": 3
+      },
+      {
+        "true": "DOT",
+        "pred": "DPR",
+        "n": 3
+      }
+    ],
+    "ece_top1": 0.12,
+    "coverage_at_threshold": 0.3011,
+    "accuracy_when_accepted": 0.7679
+  },
+  "llm_written_untrusted": {
+    "n": 117,
+    "out_of_scope": 0,
+    "type_macro_f1": 0.8156,
+    "type_accuracy": 0.8034,
+    "type_top3_accuracy": 0.9316,
+    "agency_accuracy": 0.8889,
+    "agency_confusions": [
+      {
+        "true": "NYPD",
+        "pred": "DEP",
+        "n": 3
+      },
+      {
+        "true": "DPR",
+        "pred": "HPD",
+        "n": 2
+      },
+      {
+        "true": "NYPD",
+        "pred": "DSNY",
+        "n": 1
+      },
+      {
+        "true": "DSNY",
+        "pred": "DPR",
+        "n": 1
+      },
+      {
+        "true": "DEP",
+        "pred": "NYPD",
+        "n": 1
+      },
+      {
+        "true": "DOHMH",
+        "pred": "DPR",
+        "n": 1
+      },
+      {
+        "true": "DOB",
+        "pred": "NYPD",
+        "n": 1
+      },
+      {
+        "true": "DOT",
+        "pred": "NYPD",
+        "n": 1
+      },
+      {
+        "true": "NYPD",
+        "pred": "DOT",
+        "n": 1
+      },
+      {
+        "true": "NYPD",
+        "pred": "DPR",
+        "n": 1
+      }
+    ],
+    "ece_top1": 0.1894,
+    "coverage_at_threshold": 0.6325,
+    "accuracy_when_accepted": 0.9324
+  },
+  "note": "llm_written_untrusted was written by an LLM, like the training text, so it likely scores higher than real resident text; trust handwritten_trusted."
+}

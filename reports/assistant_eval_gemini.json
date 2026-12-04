@@ -1,24 +1,13 @@
 {
-  "generated_at": "2026-11-27T13:17:36+00:00",
+  "generated_at": "2026-12-04T17:31:47+00:00",
   "mode": "gemini",
-  "questions": 50,
+  "questions": 82,
   "tool_accuracy": 1.0,
-  "tool_and_args_accuracy": 0.8,
+  "tool_and_args_accuracy": 0.8182,
   "abstained_when_should": 1.0,
   "wrongly_abstained": 0,
   "note": "Golden set and keyword rules were written together (by the assistant author), so keyword scores are optimistic; add owner-written questions as a held-out set.",
   "failures": [
-    {
-      "question": "Which boroughs have the most rodent problems still open?",
-      "expected": "unresolved_by_area",
-      "got": "unresolved_by_area",
-      "args": {
-        "area": "borough",
-        "complaint_type": "rodent"
-      },
-      "tool_ok": true,
-      "args_ok": false
-    },
     {
       "question": "Typical resolution time for HEAT/HOT WATER in the Bronx?",
       "expected": "benchmark",
@@ -64,21 +53,7 @@
       "expected": "benchmark",
       "got": "benchmark",
       "args": {
-        "complaint_type": "Blocked Driveway"
-      },
-      "tool_ok": true,
-      "args_ok": false
-    },
-    {
-      "question": "Trend of homeless encampment reports by month",
-      "expected": "volume",
-      "got": "volume",
-      "args": {
-        "group_by": [
-          "category",
-          "month"
-        ],
-        "category": "homeless_encampment"
+        "complaint_type": "Blocked Drivewayrypto_placeholder"
       },
       "tool_ok": true,
       "args_ok": false
@@ -89,7 +64,78 @@
       "got": "volume",
       "args": {
         "category": "parking",
-        "complaint_type": "parking complaints"
+        "complaint_type": "parking complaint"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "How long do Dirty Condition reports take to resolve in Manhattan?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Dirty Condition"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Resolution time benchmark for Damaged Tree in Queens",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Damaged Tree"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "How quickly is an Abandoned Vehicle complaint closed in the Bronx?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Abandoned Vehicle"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Top complaint types in Queens in 2025",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "complaint_type"
+        ],
+        "borough": "QUEENS",
+        "complaint_type": "Top complaint types in Queens in 2025"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Number of street light and traffic signal problems by borough",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "borough",
+          "complaint_type"
+        ],
+        "complaint_type": "street light and traffic signal problems"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "How many rodent complaints by month?",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "month"
+        ],
+        "complaint_type": "rodent"
       },
       "tool_ok": true,
       "args_ok": false

@@ -1,0 +1,45 @@
+{
+  "variants": {
+    "template": {
+      "train_rows": 6400,
+      "handwritten_type_macro_f1": 0.3566,
+      "handwritten_type_accuracy": 0.414,
+      "handwritten_type_top3_accuracy": 0.6613,
+      "handwritten_agency_accuracy": 0.5538,
+      "handwritten_ece_top1": 0.0473,
+      "llm_set_type_accuracy": 0.5128,
+      "llm_set_agency_accuracy": 0.6154
+    },
+    "gemini": {
+      "train_rows": 3200,
+      "handwritten_type_macro_f1": 0.4091,
+      "handwritten_type_accuracy": 0.4892,
+      "handwritten_type_top3_accuracy": 0.7097,
+      "handwritten_agency_accuracy": 0.5753,
+      "handwritten_ece_top1": 0.1845,
+      "llm_set_type_accuracy": 0.7778,
+      "llm_set_agency_accuracy": 0.8718
+    },
+    "template+gemini (production)": {
+      "train_rows": 9600,
+      "handwritten_type_macro_f1": 0.4144,
+      "handwritten_type_accuracy": 0.5108,
+      "handwritten_type_top3_accuracy": 0.7581,
+      "handwritten_agency_accuracy": 0.6129,
+      "handwritten_ece_top1": 0.12,
+      "llm_set_type_accuracy": 0.8034,
+      "llm_set_agency_accuracy": 0.8889
+    },
+    "template_x2+gemini": {
+      "train_rows": 16000,
+      "handwritten_type_macro_f1": 0.3857,
+      "handwritten_type_accuracy": 0.4677,
+      "handwritten_type_top3_accuracy": 0.7527,
+      "handwritten_agency_accuracy": 0.5645,
+      "handwritten_ece_top1": 0.0855,
+      "llm_set_type_accuracy": 0.812,
+      "llm_set_agency_accuracy": 0.8889
+    }
+  },
+  "note": "Pick a variant on a validation split, not on the handwritten test set; this table is for reading, the saved model is unchanged."
+}

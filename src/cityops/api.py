@@ -6,11 +6,13 @@ Run: uvicorn cityops.api:app --reload   (docs at /docs)
 import sqlite3
 from collections.abc import Iterator
 from datetime import date
+from pathlib import Path
 from typing import Annotated, Literal
 
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi import Path as PathParam
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from cityops import assistant, config, duration, llm, metrics, priority, rag, summary, textclf
@@ -81,6 +83,14 @@ def analytics_volume(
 def analytics_unresolved(con: DB, area: str = "community_board", category: str | None = None,
                          limit: Annotated[int, Query(ge=1, le=metrics.MAX_ROWS)] = 50) -> list[dict]:
     return _call(metrics.unresolved_by_area, con, area=area, category=category, limit=limit)
+
+
+@app.get("/api/v1/analytics/grid")
+def analytics_grid(con: DB, start: date | None = None, end: date | None = None,
+                   category: str | None = None) -> dict:
+    """Request counts on a ~1 km square grid (cells under metrics.GRID_MIN_N requests are dropped)."""
+    return {"dlat": metrics.GRID_DLAT, "dlon": metrics.GRID_DLON, "min_n": metrics.GRID_MIN_N,
+            "cells": metrics.grid(con, start, end, category)}
 
 
 @app.get("/api/v1/analytics/agencies")
@@ -291,3 +301,9 @@ def rag_query(body: PolicyQuestion) -> dict:
         return rag.answer(rag.load_index(rag.INDEX), body.question, body.mode)
     except (llm.LLMError, rag.RAGError) as e:
         raise HTTPException(503, str(e)) from None
+
+
+# Web frontend (web/): mounted last so every API route above wins.
+WEB_DIR = Path("web")
+if WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

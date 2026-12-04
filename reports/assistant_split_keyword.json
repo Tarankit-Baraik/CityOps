@@ -1,0 +1,84 @@
+{
+  "mode": "keyword",
+  "original": {
+    "questions": 50,
+    "tool_accuracy": 1.0,
+    "tool_and_args_accuracy": 1.0,
+    "abstained_when_should": 1.0,
+    "wrongly_abstained": 0
+  },
+  "added": {
+    "questions": 32,
+    "tool_accuracy": 0.8077,
+    "tool_and_args_accuracy": 0.8077,
+    "abstained_when_should": 0.8333,
+    "wrongly_abstained": 4
+  },
+  "added_failures": [
+    {
+      "question": "Which precincts have the largest number of open noise tickets?",
+      "expected": "unresolved_by_area",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "category"
+        ],
+        "category": "noise"
+      },
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "question": "Which council districts still have the most open parking complaints?",
+      "expected": "unresolved_by_area",
+      "got": null,
+      "args": {},
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "question": "Any community boards with abnormal complaint surges this week?",
+      "expected": "hotspots",
+      "got": null,
+      "args": {},
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "question": "Which council districts have the most tickets past the simulated SLA?",
+      "expected": "open_past_sla",
+      "got": null,
+      "args": {},
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "question": "Snow complaints in Staten Island by week",
+      "expected": "volume",
+      "got": null,
+      "args": {},
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "question": "How many potholes will there be next year?",
+      "expected": null,
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "category"
+        ],
+        "category": "street_sidewalk"
+      },
+      "tool_ok": false,
+      "args_ok": false
+    }
+  ],
+  "all": {
+    "questions": 82,
+    "tool_accuracy": 0.9242,
+    "tool_and_args_accuracy": 0.9242,
+    "abstained_when_should": 0.9375,
+    "wrongly_abstained": 4
+  }
+}

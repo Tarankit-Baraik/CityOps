@@ -1,0 +1,59 @@
+{
+  "original_128": {
+    "set": "original_128",
+    "n_answerable": 116,
+    "hit@1": 0.7155,
+    "hit@3": 0.8793,
+    "hit@5": 0.8966,
+    "all_pages@5": 0.8707,
+    "n_out_of_scope": 12,
+    "refused_correctly": 1,
+    "min_score": 0.5,
+    "dense_weight": 0.7,
+    "embed_model": "BAAI/bge-small-en-v1.5",
+    "answers": {
+      "extractive": {
+        "mode": "extractive",
+        "rows_with_facts": 102,
+        "fact_recall": 0.511,
+        "rows_with_all_facts": 0.3725,
+        "fact_recall_by_behavior": {
+          "answer": 0.5212,
+          "correct_false_premise": 0.3937,
+          "surface_source_conflict": 0.5
+        },
+        "unanswerable_refused": 1,
+        "answerable_refused": 2,
+        "gemini_answers_rejected": null
+      }
+    }
+  },
+  "added": {
+    "set": "added",
+    "n_answerable": 37,
+    "hit@1": 0.7838,
+    "hit@3": 0.9459,
+    "hit@5": 0.9459,
+    "all_pages@5": 0.9459,
+    "n_out_of_scope": 5,
+    "refused_correctly": 0,
+    "min_score": 0.5,
+    "dense_weight": 0.7,
+    "embed_model": "BAAI/bge-small-en-v1.5",
+    "answers": {
+      "extractive": {
+        "mode": "extractive",
+        "rows_with_facts": 37,
+        "fact_recall": 0.7342,
+        "rows_with_all_facts": 0.7027,
+        "fact_recall_by_behavior": {
+          "answer": 0.702,
+          "correct_false_premise": 1.0
+        },
+        "unanswerable_refused": 0,
+        "answerable_refused": 0,
+        "gemini_answers_rejected": null
+      }
+    }
+  }
+}

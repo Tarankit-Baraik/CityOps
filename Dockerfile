@@ -11,6 +11,7 @@ COPY src ./src
 RUN pip install -c constraints.txt ".[ui]"
 COPY ui ./ui
 COPY evals ./evals
+COPY web ./web
 
 # Run as a non-root user; data/ and reports/ are bind-mounted from the host.
 RUN useradd --create-home app && mkdir -p data reports && chown -R app /app

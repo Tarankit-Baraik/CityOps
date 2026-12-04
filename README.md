@@ -1,6 +1,6 @@
 # CityOps AI
 
-Offline decision-support prototype for NYC 311 service requests: routing suggestions, resolution-time and
+Offline decision-support system for NYC 311 service requests: routing suggestions, resolution-time and
 SLA-risk estimates, priority tiers, a human-approved triage workflow with an audit log, and workload/hotspot
 analytics — built on 16.8M public NYC Open Data records (`erm2-nwe9`, 2022-01 → 2026-10).
 
@@ -37,9 +37,11 @@ Three kinds of duration are labelled separately everywhere:
 | Hotspots, recall at 1% false alarms (spike 8×√mean) | **0.75** | 0.69 (trailing z-score) |
 | Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline-first |
 | Text classifier, 186 hand-written complaints: macro-F1 / accuracy / top-3 / agency | **0.41 / 0.51 / 0.76 / 0.61** (template + Gemini text) | 0.36 / 0.41 / 0.66 / 0.55 (template text only) |
-| Assistant router, tool + arguments correct (50 golden questions) | 0.80 Gemini | 1.00 keyword rules (in-sample: written with the questions) |
+| Text classifier, 117 LLM-written complaints (untrusted: same style as training text) | 0.82 / 0.80 / 0.93 / 0.89 | — |
+| Assistant router, tool + arguments correct (50 golden questions) | 0.85 Gemini (re-run 4 Dec 2026, stable prompt) | 1.00 keyword rules (in-sample: written with the questions) |
+| Assistant router, 32 questions added 4 Dec 2026 (held-out for the rules) | 0.77 Gemini (drops borough and date arguments) | **0.81** keyword rules; refused 5/6 out-of-scope |
 | Report search (RAG), right page in top 1 / 3 / 5 (44 owner questions, tuned on) | **0.55 / 0.70 / 0.75** hybrid, off-topic refused 10/10 | 0.41 / 0.59 / 0.66 TF-IDF only, refused 5/10 |
-| Report search, held-out 128 questions: top 1 / 3 / 5; report figures shown (extractive / Gemini) | **0.72 / 0.88 / 0.90**; facts 0.51 / **0.73**; Gemini refuses 8/12 unanswerable | — (never tuned on) |
+| Report search, held-out 170 questions: top 1 / 3 / 5; report figures shown (extractive / Gemini) | **0.73 / 0.90 / 0.91**; facts 0.57 / **0.72**; Gemini refuses 11/17 unanswerable | — (never tuned on) |
 
 The duration gain is small. At nominal capacity a simple deadline rule beats the tiered queue (17.7% vs 18.8%).
 Details, per-borough errors and caveats: [docs/model_cards.md](docs/model_cards.md) and
@@ -65,7 +67,7 @@ docker compose run --rm api sh -c "python -m cityops.silver && python -m cityops
 docker compose up
 ```
 
-API docs: http://127.0.0.1:8000/docs · UI: http://localhost:8501. Stop `docker compose up` before re-running the
+Web frontend: http://127.0.0.1:8000/ · API docs: http://127.0.0.1:8000/docs · Streamlit UI: http://localhost:8501. Stop `docker compose up` before re-running the
 pipeline: DuckDB allows one writer per file. The full 2022+ evaluation needs `--start 2022-01 --end 2026-10`
 and then the commands in the next section.
 
@@ -87,11 +89,16 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn cityops.api:app
 ```
 
-In a second terminal:
+Open http://127.0.0.1:8000/ for the web frontend (home map, triage queue, assistant, analytics, data quality, model
+evaluation). The map's base tiles come from OpenFreeMap, so the map needs internet; every other page works offline.
+The older Streamlit UI still runs in a second terminal:
 
 ```powershell
 .venv\Scripts\streamlit run ui/app.py
 ```
+
+Step-by-step guide to running, adding evaluation questions and complaints, retraining and reading the scores:
+[docs/GUIDE.md](docs/GUIDE.md).
 
 With a Gemini key in `.env`, add LLM-generated training text and retrain:
 
@@ -164,8 +171,10 @@ Open http://127.0.0.1:8600. The project is offline only: the page is viewed loca
 | `src/cityops/llm.py` | Gemini (AI Studio free tier) client: JSON output, retries, disk cache |
 | `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
 | `src/cityops/api.py` | FastAPI service |
-| `ui/app.py` | Streamlit operations UI |
-| `evals/` | Hand-written test set (written by a person, never sent to an LLM) |
+| `web/` | Web frontend (no build step, served by the API at `/`): NYC grid map home, triage, assistant, analytics, data quality, model evaluation |
+| `ui/app.py` | Streamlit operations UI (older) |
+| `evals/run_extra.py` | Extra scoring: original vs added questions, LLM-written complaints, retraining variants |
+| `evals/` | Test sets with their provenance; `handwritten_complaints.csv` is person-written and never sent to an LLM (see `evals/README.md`) |
 | `reports/` | Evaluation outputs from the pinned snapshot |
 | `docs/model_cards.md` | What each model does, its numbers and its limits |
 | `tests/` | Fixture-based tests (no network) |
@@ -181,7 +190,7 @@ Design decisions, threat model, leakage policy and the full phase plan live in
 
 ## Limitations
 
-Offline prototype: no connection to NYC systems, no authentication (ticket actors are self-declared), simulated
+No connection to NYC systems, no user accounts (audit-log names are entered by hand), simulated
 SLAs, simulation results are not real-world outcomes, and the P1 hazard list is a proposal pending review.
 
 Data: NYC Open Data, 311 Service Requests from 2020 to Present. Use is subject to NYC Open Data terms of use.
