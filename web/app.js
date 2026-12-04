@@ -140,15 +140,18 @@ async function home() {
       window.addEventListener("themechange", async (e) => { const r = await mapApi.setTheme(e.detail); if (lastLegend) drawRamp({ ...lastLegend, ramp: r }); });
       window.addEventListener("resize", () => { if (homeNode.isConnected) mapApi.setLeftPad(pad()); });
       onHomeShow = () => { mapApi.hideTip(); mapApi.setLeftPad(pad()); };
+      let gridSeq = 0; // a slower reply for an earlier selection must not replace the current one
       const load = async () => {
+        const n = ++gridSeq;
         status.textContent = "Loading grid…";
         const [start, endP] = periods[perSel.value];
         try {
           const g = await api("/api/v1/analytics/grid", { params: { start, end: endP, category: catSel.value } });
+          if (n !== gridSeq) return;
           if (!g.cells.length) { status.textContent = "No cells with at least 10 requests for this selection."; }
           drawRamp(mapApi.setData(g));
           if (g.cells.length) status.textContent = `${fmt.int(g.cells.length)} cells · ${fmt.int(g.cells.reduce((a, c) => a + c.requests, 0))} requests · cells under ${g.min_n} hidden`;
-        } catch (e) { status.textContent = `Grid failed: ${e.message}`; }
+        } catch (e) { if (n === gridSeq) status.textContent = `Grid failed: ${e.message}`; }
       };
       perSel.addEventListener("change", load);
       catSel.addEventListener("change", load);
@@ -426,7 +429,9 @@ async function analytics() {
       [...opts[0]].reverse().map((v) => el("option", { value: v, selected: v === st[st.kind] }, opts[1](v)))) : "");
   }
 
+  let loadSeq = 0; // a slower reply for an earlier period must not replace the current one
   async function load() {
+    const n = ++loadSeq;
     renderPicker();
     body.classList.add("loading");
     const p = period();
@@ -439,6 +444,7 @@ async function analytics() {
         api("/api/v1/analytics/volume", { params: { group_by: "borough", start: iso(p.prev[0]), end: iso(p.prev[1]), limit: 20 } }),
         api("/api/v1/analytics/agencies", { params: { start: iso(p.start), end: iso(p.end) } }),
       ]);
+      if (n !== loadSeq) return;
       const total = byBorough.reduce((a, r) => a + r.requests, 0), prevTotal = prevBorough.reduce((a, r) => a + r.requests, 0);
       const cats = {};
       series.forEach((r) => { cats[r.category] = (cats[r.category] || 0) + r.requests; });
@@ -471,8 +477,8 @@ async function analytics() {
       agencyBox.replaceChildren(table(ag, [{ key: "agency", label: "Agency" }, { key: "requests", label: "Requests", num: true, fmt: fmt.int },
         { key: "valid_closed", label: "Valid closed", num: true, fmt: fmt.int }, { key: "p50_hours", label: "Median (P50)", num: true, fmt: fmt.hours },
         { key: "p90_hours", label: "P90", num: true, fmt: fmt.hours, bar: maxP90 }], { caption: "Agency resolution in period" }));
-    } catch (e) { tiles.replaceChildren(errorBox(e)); }
-    body.classList.remove("loading");
+    } catch (e) { if (n === loadSeq) tiles.replaceChildren(errorBox(e)); }
+    if (n === loadSeq) body.classList.remove("loading");
   }
 
   async function loadBacklog() {

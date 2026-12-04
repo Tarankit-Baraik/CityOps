@@ -119,8 +119,11 @@ class Workflow:
             if not assigned:
                 raise TransitionError("a rejected suggestion needs an agency to assign")
         with self.con:
-            self.con.execute("UPDATE tickets SET state = ?, assigned_agency = ?, updated_at = ? WHERE id = ?",
-                             (to_state, assigned, _now(), ticket_id))
+            # Only from the state checked above: a double-click or a second dispatcher must not move it twice.
+            cur = self.con.execute("UPDATE tickets SET state = ?, assigned_agency = ?, updated_at = ? "
+                                   "WHERE id = ? AND state = ?", (to_state, assigned, _now(), ticket_id, t["state"]))
+            if cur.rowcount != 1:
+                raise TransitionError(f"ticket changed from {t['state']} while this move was checked; reload it")
             self._audit(ticket_id, actor, t["state"], to_state, model_version=t["model_version"],
                         confidence=t["confidence"], reason=reason,
                         detail={"agency": assigned} if to_state == "Assigned" else None)
