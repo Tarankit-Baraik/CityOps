@@ -30,6 +30,9 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
 - **Disparities:** P50 error is highest in the Bronx (0.857) and lowest in Brooklyn (0.688); SLA-risk Brier is worst
   in Staten Island (0.139).
 - **Drift:** the segment P90 covered only 86.9% of 2025 closures (target 90%); closures got slower. Retrain monthly.
+- **Per agency (2025, `reports/duration_by_agency.json`):** the model beats the baseline for HPD, DSNY, DOT, DEP, DPR,
+  DOHMH and DHS. For NYPD it ties the baseline (0.563 vs 0.558), and an NYPD-only model is no better (0.565), so
+  NYPD has no separate segment.
 
 ## textclf-tfidf-lr-v1 (complaint text to problem type)
 
