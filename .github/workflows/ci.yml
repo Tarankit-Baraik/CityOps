@@ -13,5 +13,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -c constraints.txt -e ".[dev]"
-      - run: ruff check src tests ui
+      - run: ruff check src tests evals
       - run: pytest -q
