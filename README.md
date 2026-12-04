@@ -8,6 +8,8 @@ Not affiliated with the City of New York. 311 is non-emergency: call 911 for eme
 
 ## Data semantics that shape the design
 
+Full reference: [docs/data_semantics.md](docs/data_semantics.md).
+
 - **No citizen-written text exists.** "Additional Details" (`descriptor_2`) holds coded values, so a text
   classifier needs synthetic training text and a hand-written test set.
 - **Routing is almost a lookup.** The problem type alone gives 99.5% agency accuracy; the real cases are the shared
@@ -167,10 +169,11 @@ Open http://127.0.0.1:8600. The project is offline only: the page is viewed loca
 | `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
 | `src/cityops/api.py` | FastAPI service |
 | `web/` | Web frontend (no build step, served by the API at `/`): NYC grid map home, triage, assistant, analytics, data quality, model evaluation |
-| `evals/run_extra.py` | Extra scoring: original vs added questions, LLM-written complaints, retraining variants |
+| `evals/run_extra.py` | Extra scoring: original vs added questions, LLM-written complaints, retraining variants, duration error per agency |
 | `evals/` | Test sets with their provenance; `handwritten_complaints.csv` is person-written and never sent to an LLM (see `evals/README.md`) |
 | `reports/` | Evaluation outputs from the pinned snapshot |
 | `docs/model_cards.md` | What each model does, its numbers and its limits |
+| `docs/data_semantics.md` | What every figure means: status values, duration flags, field eligibility |
 | `tests/` | Fixture-based tests (no network) |
 
 Design decisions, threat model, leakage policy and the full phase plan live in

@@ -4,9 +4,10 @@
   python evals/run_extra.py textclf                            # saved model on handwritten + LLM-written sets
   python evals/run_extra.py ablation                           # retrain variants in memory, model file untouched
   python evals/run_extra.py rag-split                          # held-out RAG: original 128 vs added rows
+  python evals/run_extra.py duration-agency                    # duration error per agency; NYPD-only refit
 
 Writes reports/assistant_split_<mode>.json, reports/textclf_eval_llm.json, reports/textclf_ablation.json,
-reports/rag_heldout_split.json.
+reports/rag_heldout_split.json, reports/duration_by_agency.json.
 """
 
 import argparse
@@ -14,6 +15,7 @@ import json
 import random
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -101,13 +103,47 @@ def rag_split() -> None:
     _write("rag_heldout_split", out)
 
 
+def duration_by_agency(top: int = 8) -> None:
+    """Saved duration model vs the segment-median baseline per agency on the 2025 test window, plus an
+    NYPD-only refit: decides whether NYPD needs its own model segment (plan §3.5, Phase 4)."""
+    import numpy as np
+
+    from cityops import duration
+
+    model = _model_file(duration.MODEL_VERSION)
+    test = tuple(map(date.fromisoformat, config.SPLITS["test"]))
+    with duckdb.connect(str(config.DB_PATH), read_only=True) as con:
+        df = duration.load(con, *test, model["train"], 1_000_000)
+        nypd_train = duration.load(con, *model["train"], model["train"], 1_000_000)
+    nypd_train = nypd_train[nypd_train.agency == "NYPD"]
+    nypd_model = duration.train(nypd_train)
+    rows = df[df.y_log_duration.notna()]
+    err_model = np.abs(rows.y_log_duration - model["reg"].predict(rows[duration.FEATURES]))
+    err_base = np.abs(rows.y_log_duration - rows.seg_median)
+    out = {}
+    for agency in rows.agency.value_counts().index[:top]:
+        m = (rows.agency == agency).to_numpy()
+        out[agency] = {"n": int(m.sum()), "model_mae_log1p": round(float(err_model[m].mean()), 4),
+                       "baseline_mae_log1p": round(float(err_base[m].mean()), 4)}
+    m = (rows.agency == "NYPD").to_numpy()
+    split = np.abs(rows.y_log_duration[m] - nypd_model["reg"].predict(rows[m][duration.FEATURES]))
+    out["NYPD"]["nypd_only_model_mae_log1p"] = round(float(split.mean()), 4)
+    _write("duration_by_agency", {"model": model["version"], "test": config.SPLITS["test"], "agencies": out,
+                                  "note": "MAE on log(1 + hours); lower is better. nypd_only_model is trained on "
+                                          "NYPD rows of the same train window."})
+
+
+def _model_file(version: str) -> dict:
+    return joblib.load(config.MODELS_DIR / f"{version}.joblib")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["assistant", "textclf", "ablation", "rag-split"])
+    p.add_argument("cmd", choices=["assistant", "textclf", "ablation", "rag-split", "duration-agency"])
     p.add_argument("--mode", choices=["keyword", "gemini"], default="keyword")
     a = p.parse_args()
     {"assistant": lambda: assistant_split(a.mode), "textclf": textclf_sets, "ablation": ablation,
-     "rag-split": rag_split}[a.cmd]()
+     "rag-split": rag_split, "duration-agency": duration_by_agency}[a.cmd]()
 
 
 if __name__ == "__main__":

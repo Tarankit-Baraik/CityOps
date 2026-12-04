@@ -649,9 +649,9 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 
 - [x] Probe live schema, row count, date range, free-text availability (done 27 Nov 2026, §1.3).
 - [x] Add `.gitignore`, `.env.example`, `pyproject.toml` (pinned), README, CI workflow.
-- [ ] Create GitHub repo `cityops-ai` and push (follow §2.6: no Claude attribution).
+- [x] GitHub repo `Tarankit-Baraik/CityOps`; work lands through pull requests with no Claude attribution (§2.6).
 - [x] Create venv and install pinned dependencies.
-- [ ] Write `docs/data_semantics.md` from §3.3–§4.3 (until then, this plan is the semantics doc).
+- [x] `docs/data_semantics.md` (5 Dec 2026): source coverage, complaint vs problem, status values, the three duration labels, quality flags with shares, field eligibility, normalisation, and the definition of every figure.
 
 **Exit:** schema confirmed, environment installs from scratch, semantics doc exists.
 
@@ -692,7 +692,7 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] `POST /requests/triage`, `POST /requests/duration-estimate` (benchmark + simulated SLA), `GET /evaluation/summary`.
 - [x] Leakage tests (forbidden columns, overlapping windows rejected).
 - [x] Run on the real split (train 2022–2023, test 2025) — results in §13.1.
-- [ ] Decide NYPD separate segment from data (NYPD is 100% `valid` with short durations; check per-agency error before splitting).
+- [x] NYPD segment decided from data (5 Dec 2026, `python evals/run_extra.py duration-agency` → `reports/duration_by_agency.json`): on 2025, NYPD MAE (log1p h) is 0.563 for the pooled model, 0.558 for the segment-median baseline, and 0.565 for an NYPD-only model trained on the same window. A separate segment does not help, so NYPD stays in the pooled model. The pooled model beats the baseline for every other large agency (HPD 0.832 vs 0.876, DSNY 0.772 vs 0.825, DOT 0.917 vs 1.005, DEP 1.033 vs 1.251, DPR 1.491 vs 1.605); for NYPD the baseline is already as good.
 
 **Exit:** baseline metrics recorded in `reports/` with split dates and snapshot id.
 
@@ -702,7 +702,7 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] HistGradientBoosting P50 quantile model on log-duration (`duration.py`).
 - [x] SLA-risk classifier: P(duration > segment P90), open tickets older than the SLA labelled as breaches (censoring-aware), younger ones dropped.
 - [x] Protocol: fit on train → check on validate → refit on train+validate → test once on 2025; baseline refit the same way; row-paired comparison, Brier/AUC/ECE, per-borough errors.
-- [ ] P90 quantile model and landmark models for open tickets — deferred: SLA risk already gives the breach probability the product needs; add only if the queue needs "still-open" risk updates.
+- Not built (decision): P90 quantile model and landmark models for open tickets. SLA risk already gives the breach probability the product needs; add only if the queue needs "still-open" risk updates.
 - Dry-run lesson: an uncapped backlog let never-closed tickets pile up into a calendar-time trend; capping at 30 days fixed the feature, not the drift.
 
 **Exit:** beats baseline on the 2025 test window, or documents that it does not.
@@ -711,7 +711,7 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 
 - [x] `workflow.py`: SQLite tickets + append-only audit (triggers block UPDATE/DELETE), legal-transition table, model version + confidence + risk stored.
 - [x] Ticket API: import a historical day as new tickets (routing suggestion uses only history before each ticket's creation), list, get with history, transition (409 on illegal moves).
-- [x] Streamlit UI (`ui/app.py`): triage queue sorted by SLA risk, approve/reject/assign/progress, audit log, analytics, data quality, evaluation, 911 notice. Verified in a browser.
+- [x] Streamlit UI (`ui/app.py`): triage queue sorted by SLA risk, approve/reject/assign/progress, audit log, analytics, data quality, evaluation, 911 notice. Verified in a browser. Replaced by the web frontend (`web/`, served by the API) and removed on 5 Dec 2026.
 - [x] Tests: illegal transitions, reason/agency rules, audit immutability, duplicate import, API flow.
 - No auth: `actor` is self-declared in the demo. Add auth only if it is hosted for more than one user.
 
@@ -725,7 +725,7 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] `evals/handwritten_complaints.csv` + `evals/README.md` rules.
 - [x] Gemini generation (27 Nov 2026): 4,000 rows (40 classes × 10 batches × 10). Cross-generator (train on one generator, test on the other; both synthetic, so neither is a trusted result): template → Gemini macro-F1 0.550, accuracy 0.566, top-3 0.731, agency 0.685, 44% above the 0.5 threshold with 0.827 accuracy there; Gemini → template macro-F1 0.714, accuracy 0.729, top-3 0.856, agency 0.836, ECE 0.298 (under-confident: 36% above threshold, 0.966 accuracy there). Same-source holdouts (0.97–0.98) are inflated. The shipped model trains on template + Gemini.
 - [x] Owner wrote 186 hand-written complaints (150 on 3 Dec, 36 more on 4 Dec; 33 of 40 classes; no LLM). Three 4 Dec labels were corrected to the README's own boundary rules the same day, before any tuning (two outdoor leaks `WATER LEAK` → `Water System`, a storm drain `Street Condition` → `Sewer`; dated in `notes`). Trusted result for the shipped template + Gemini model (chosen before scoring): macro-F1 0.414, accuracy 0.511, top-3 0.758, agency 0.613, ECE 0.120; 30.1% of texts clear the 0.5 confidence threshold with 0.768 accuracy. Template text alone: 0.357 / 0.414. Macro-F1 fell from 0.432 with the relabel because `WATER LEAK` now has no true rows, so its one wrong prediction counts as a class scoring 0. Boundary groups (correct / confused inside the group / outside): noise 6/3/2 of 11, water 6/1/5 of 12, dumping 9/1/11 of 21, homeless 5/0/5 of 10, street 18/2/8 of 28, trees/parks 14/0/7 of 21. Most errors leave the group rather than swap sides. Gaps: 7 classes with no rows, including `WATER LEAK` (indoor leaks). A lost header row is now an error, not an empty set.
-- [ ] Transformer comparison only if TF-IDF misses the agreed target on the hand-written set.
+- Not run (decision, 5 Dec 2026): transformer comparison. No target was agreed before the hand-written set was scored, so a target set now would be chosen after seeing 0.511 accuracy; the 186-row set (33 of 40 classes) is too small to separate two models reliably; and a fine-tuned transformer needs torch, which the project avoids. Revisit when the hand-written set has 300+ rows covering every class.
 
 **Exit:** macro-F1, boundary confusion and ECE on the hand-written set reported.
 
@@ -735,8 +735,9 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] Weekly community board × category series (zero-filled), EWMA (span 8) expectation from earlier weeks only, z with a Poisson floor; trailing 8-week z-score as the baseline.
 - [x] Spike injection (one spike per series, threshold set at 1% false alarms on clean weeks) and per-borough alert rates — results in §13.1.
 - [x] `GET /api/v1/analytics/hotspots` + UI table.
-- [ ] Known-event checks (Aug 2020, Isaias, Ida) need the 2020–2021 backfill; skipped for now.
-- [ ] Seasonal-naive volume forecast and an aggregated map: only if a user story needs them.
+- Not run (decision): known-event checks (Aug 2020, Isaias, Ida). They need a 2020–2021 backfill, which would change the pinned snapshot and every published number. Spike injection covers detection quality; run these checks with the next full re-snapshot.
+- [x] Aggregated map (4 Dec 2026): home-page grid of ~1 km cells (`GET /api/v1/analytics/grid`, cells under 10 requests hidden).
+- Dropped: seasonal-naive volume forecast; no user story needs it.
 
 **Exit:** passes spike-injection and known-event checks.
 
@@ -761,13 +762,13 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] Tiers (`priority.py`): P1 = hazard problem type (`config.HAZARD_TYPES`; HEAT/HOT WATER is left out because it is 8.6% of 2025 requests), P2 = SLA breach probability ≥ 0.25 or a hotspot flag in one of the two complete weeks before the ticket, P3 = rest. Every tier carries its reasons.
 - [x] Tiers stored on tickets (SQLite schema v2 with a tested v1 → v2 migration), queue ordered by tier then risk, shown with reasons in the UI.
 - [x] Replay simulator (`sim.py`): one month of real 2025 tickets per agency queue, hourly slots, capacity = trailing-3-month closures per hour × factor; policies FIFO, tiered, and earliest-deadline-first (a no-ML baseline); results in §13.1.
-- [ ] Status summaries with a numeric-faithfulness check — moved to Phase 9 (the prose needs Gemini).
+- [x] Status summaries with a numeric-faithfulness check — done in Phase 9 (the prose needs Gemini).
 
 **Exit:** simulation comparison reported with assumptions stated.
 
 ## Phase 11 — Productization (M)
 
-- [x] `Dockerfile` (python:3.12-slim, non-root user, package + UI installed) and `compose.yaml` (api + ui, ports bound to 127.0.0.1, `./data` and `./reports` bind-mounted, `.env` optional); pipeline jobs run with `docker compose run --rm api python -m cityops.<step>`.
+- [x] `Dockerfile` (python:3.12-slim, non-root user, package + web frontend) and `compose.yaml` (api, port bound to 127.0.0.1, `./data` and `./reports` bind-mounted, `.env` optional); pipeline jobs run with `docker compose run --rm api python -m cityops.<step>`.
 - [x] Build verified (27 Nov 2026, Docker Desktop, engine 29.9.3): `docker compose build` in 2 min; `docker compose up -d` → `/health` returns `{"status":"ok","database":true}`, the UI loads on :8501 and answers through the api container, and `POST /api/v1/rag/query` returns a cited 2026 MMR page.
 - [x] Clean-copy setup test (27 Nov 2026): project copied without `.venv`/`data`, fresh venv (no system packages), `pip install -e ".[dev,ui]"` from the pins in 1 min 54 s, 56/56 tests pass; README pipeline run on one month (347,650 rows): ingest → silver → features → anomaly → API → ticket import with tiers all worked. With a single month the anomaly step has no test-window weeks and reports 0 alerts (expected).
 - [x] README leads with data semantics, the three duration labels and results vs baselines; `docs/model_cards.md` covers routing, duration/SLA risk, text classifier, anomaly and tiers.
@@ -781,6 +782,7 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - Owner decisions (27 Nov 2026): a **static page + JSON** instead of Next.js (no build step, no second app to maintain), **built and viewed locally only**; not deployed (offline only).
 - [x] `python -m cityops.export_demo` → `demo/data.json` (~99 KB): snapshot, monthly volume by category, data quality, agency stats, borough backlog / past-SLA, latest hotspots, the template briefing and the evaluation reports. Aggregates only; a test fails if request keys, coordinates or ZIP codes appear.
 - [x] `demo/index.html`: one static page, no dependencies. Demo-mode and 911 notice with the snapshot id and dates; stat tiles; monthly line chart (top 4 categories, palette validated light + dark, legend, end labels when they fit, crosshair tooltip, arrow-key reading, table view); results vs baselines; queue replay with its assumptions; briefing; backlog; hotspots; data quality. Light and dark themes.
+- [x] Data re-exported on 5 Dec 2026 with the current evaluation reports.
 - [x] Checked in the browser pane: desktop (dark and light) and 375 px phone width (chart resizes to keep 12 px text, tables scroll inside their box, no page-level horizontal scroll, no console errors).
 - Deploy: dropped (owner decision, 27 Nov 2026: offline only).
 

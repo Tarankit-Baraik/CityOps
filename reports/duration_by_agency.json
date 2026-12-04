@@ -1,0 +1,51 @@
+{
+  "model": "duration-hgb-v1",
+  "test": [
+    "2025-01-01",
+    "2026-01-01"
+  ],
+  "agencies": {
+    "NYPD": {
+      "n": 470277,
+      "model_mae_log1p": 0.5632,
+      "baseline_mae_log1p": 0.5578,
+      "nypd_only_model_mae_log1p": 0.5651
+    },
+    "HPD": {
+      "n": 211095,
+      "model_mae_log1p": 0.8315,
+      "baseline_mae_log1p": 0.8755
+    },
+    "DSNY": {
+      "n": 85022,
+      "model_mae_log1p": 0.7722,
+      "baseline_mae_log1p": 0.825
+    },
+    "DOT": {
+      "n": 54162,
+      "model_mae_log1p": 0.9167,
+      "baseline_mae_log1p": 1.005
+    },
+    "DEP": {
+      "n": 47538,
+      "model_mae_log1p": 1.0329,
+      "baseline_mae_log1p": 1.2507
+    },
+    "DPR": {
+      "n": 26293,
+      "model_mae_log1p": 1.491,
+      "baseline_mae_log1p": 1.6047
+    },
+    "DOHMH": {
+      "n": 14984,
+      "model_mae_log1p": 1.4736,
+      "baseline_mae_log1p": 1.5598
+    },
+    "DHS": {
+      "n": 12565,
+      "model_mae_log1p": 1.2326,
+      "baseline_mae_log1p": 1.2671
+    }
+  },
+  "note": "MAE on log(1 + hours); lower is better. nypd_only_model is trained on NYPD rows of the same train window."
+}
