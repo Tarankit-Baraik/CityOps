@@ -67,7 +67,7 @@ docker compose run --rm api sh -c "python -m cityops.silver && python -m cityops
 docker compose up
 ```
 
-Web frontend: http://127.0.0.1:8000/ · API docs: http://127.0.0.1:8000/docs · Streamlit UI: http://localhost:8501. Stop `docker compose up` before re-running the
+Web frontend: http://127.0.0.1:8000/ · API docs: http://127.0.0.1:8000/docs. Stop `docker compose up` before re-running the
 pipeline: DuckDB allows one writer per file. The full 2022+ evaluation needs `--start 2022-01 --end 2026-10`
 and then the commands in the next section.
 
@@ -75,7 +75,7 @@ and then the commands in the next section.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install -c constraints.txt -e ".[dev,ui]"
+.venv\Scripts\pip install -c constraints.txt -e ".[dev]"
 .venv\Scripts\python -m cityops.ingest backfill --start 2022-01 --end 2026-10
 .venv\Scripts\python -m cityops.silver
 .venv\Scripts\python -m cityops.features
@@ -91,11 +91,6 @@ python -m venv .venv
 
 Open http://127.0.0.1:8000/ for the web frontend (home map, triage queue, assistant, analytics, data quality, model
 evaluation). The map's base tiles come from OpenFreeMap, so the map needs internet; every other page works offline.
-The older Streamlit UI still runs in a second terminal:
-
-```powershell
-.venv\Scripts\streamlit run ui/app.py
-```
 
 Step-by-step guide to running, adding evaluation questions and complaints, retraining and reading the scores:
 [docs/GUIDE.md](docs/GUIDE.md).
@@ -172,7 +167,6 @@ Open http://127.0.0.1:8600. The project is offline only: the page is viewed loca
 | `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
 | `src/cityops/api.py` | FastAPI service |
 | `web/` | Web frontend (no build step, served by the API at `/`): NYC grid map home, triage, assistant, analytics, data quality, model evaluation |
-| `ui/app.py` | Streamlit operations UI (older) |
 | `evals/run_extra.py` | Extra scoring: original vs added questions, LLM-written complaints, retraining variants |
 | `evals/` | Test sets with their provenance; `handwritten_complaints.csv` is person-written and never sent to an LLM (see `evals/README.md`) |
 | `reports/` | Evaluation outputs from the pinned snapshot |

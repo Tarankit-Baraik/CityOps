@@ -13,6 +13,7 @@ import argparse
 import json
 import random
 import sys
+import tempfile
 from pathlib import Path
 
 import duckdb
@@ -31,19 +32,22 @@ def _write(name: str, report: dict) -> None:
 
 def assistant_split(mode: str) -> None:
     rows = [json.loads(line) for line in assistant.GOLDEN.read_text(encoding="utf-8").splitlines() if line.strip()]
-    tmp = config.REPORTS_DIR / "_golden_part.jsonl"
-    out = {}
-    for name, part in (("original", [r for r in rows if "added" not in r]),
-                       ("added", [r for r in rows if "added" in r]), ("all", rows)):
-        tmp.write_text("".join(json.dumps(r) + "\n" for r in part), encoding="utf-8")
-        assistant.GOLDEN = tmp  # evaluate() reads the module constant
-        with duckdb.connect(str(config.DB_PATH), read_only=True) as con:
-            rep = assistant.evaluate(mode, con)
-        out[name] = {k: rep[k] for k in ("questions", "tool_accuracy", "tool_and_args_accuracy",
-                                         "abstained_when_should", "wrongly_abstained")}
-        if name == "added":
-            out["added_failures"] = rep["failures"]
-    tmp.unlink()
+    out, golden = {}, assistant.GOLDEN
+    with tempfile.TemporaryDirectory() as d:  # removed even if a Gemini call fails mid-run
+        tmp = Path(d) / "golden_part.jsonl"
+        try:
+            for name, part in (("original", [r for r in rows if "added" not in r]),
+                               ("added", [r for r in rows if "added" in r]), ("all", rows)):
+                tmp.write_text("".join(json.dumps(r) + "\n" for r in part), encoding="utf-8")
+                assistant.GOLDEN = tmp  # evaluate() reads the module constant
+                with duckdb.connect(str(config.DB_PATH), read_only=True) as con:
+                    rep = assistant.evaluate(mode, con)
+                out[name] = {k: rep[k] for k in ("questions", "tool_accuracy", "tool_and_args_accuracy",
+                                                 "abstained_when_should", "wrongly_abstained")}
+                if name == "added":
+                    out["added_failures"] = rep["failures"]
+        finally:
+            assistant.GOLDEN = golden
     _write(f"assistant_split_{mode}", {"mode": mode, **out})
 
 
@@ -87,13 +91,13 @@ def ablation(seed: int = 42) -> None:
 
 def rag_split() -> None:
     rows = [json.loads(line) for line in rag.HELDOUT.read_text(encoding="utf-8").splitlines() if line.strip()]
-    tmp = config.REPORTS_DIR / "_rag_part.jsonl"
     index, out = rag.load_index(), {}
-    for name, part in (("original_128", rows[:128]), ("added", rows[128:])):
-        tmp.write_text("".join(json.dumps(r) + "\n" for r in part), encoding="utf-8")
-        out[name] = rag.evaluate(index, tmp, ("extractive",))
-        out[name]["set"] = name
-    tmp.unlink()
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d) / "rag_part.jsonl"
+        for name, part in (("original_128", rows[:128]), ("added", rows[128:])):
+            tmp.write_text("".join(json.dumps(r) + "\n" for r in part), encoding="utf-8")
+            out[name] = rag.evaluate(index, tmp, ("extractive",))
+            out[name]["set"] = name
     _write("rag_heldout_split", out)
 
 

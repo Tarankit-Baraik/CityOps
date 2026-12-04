@@ -111,8 +111,7 @@ Policy documents (RAG): download the Fiscal 2026 Mayor's Management Report in a 
 
 The web frontend is plain HTML, CSS and JavaScript with no build step, and FastAPI serves it from `web/`.
 The map needs an internet connection for its base tiles (OpenFreeMap) and the MapLibre library (unpkg). Every
-other page works with the API alone. The older Streamlit UI still works:
-`.venv\Scripts\streamlit run ui/app.py`.
+other page works with the API alone.
 
 Docker: run `docker compose build`, then `docker compose up`. The image now copies `web/`, so the frontend is at
 http://127.0.0.1:8000/. DuckDB allows only one writer, so stop the API before you re-run any pipeline step.

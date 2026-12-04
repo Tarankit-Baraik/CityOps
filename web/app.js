@@ -549,13 +549,13 @@ const LIMITS = {
     "Duration and breach-risk models were trained on 2022–2023, tuned on 2024 and tested on 2025; accuracy can drift as agency practice changes.",
     "Routing suggestions follow historical agency assignment, so they inherit any past misrouting.",
     "The queue simulation replays one month (March 2025) under assumed capacities; its results are not observed outcomes.",
-    "The text classifier is trained on synthetic complaints. Only the 186-row hand-written set measures real accuracy, and its size leaves wide uncertainty.",
+    "The text classifier is trained on synthetic complaints. Only the small hand-written set measures real accuracy, so its score carries wide uncertainty.",
   ]],
   assistant: ["Assistant and report search", [
     "The keyword router covers six functions; questions phrased outside its rules are misrouted or refused.",
     "Gemini mode depends on Google's API (rate limits, availability) and its wording varies between runs; its figures are checked against the data.",
     "Report search covers one document, the Fiscal 2026 Mayor's Management Report, and its 0.50 score floor does not reject every off-topic question.",
-    "Evaluation sets are small (82 assistant questions, 170 report questions), so differences of a few points are within noise.",
+    "Evaluation sets are small (the question counts are shown with each result above), so differences of a few points are within noise.",
   ]],
   operations: ["Operations", [
     "Not connected to City systems: tickets are created by replaying historical requests.",

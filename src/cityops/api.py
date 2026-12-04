@@ -21,9 +21,19 @@ from cityops.workflow import TransitionError, Workflow
 app = FastAPI(
     title="CityOps AI",
     version="0.1.0",
-    description="Offline decision-support prototype on NYC 311 open data. Not affiliated with NYC. "
+    description="Decision support on NYC 311 open data. Not affiliated with NYC. "
     "311 is non-emergency: call 911 for emergencies.",
 )
+
+
+@app.middleware("http")
+async def revalidate_web_files(request, call_next):
+    """Browsers re-check web/ files on every load (a cheap 304 when unchanged), so an update never mixes
+    a new stylesheet with an old script."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 Name = Annotated[str, Field(min_length=1, max_length=100)]
 

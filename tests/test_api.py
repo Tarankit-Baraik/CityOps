@@ -47,6 +47,12 @@ def test_hotspots_404_until_anomaly_table_exists(silver_db):
     assert r.status_code == 200 and r.json()[0]["z_ewma"] == 6.1
 
 
+def test_web_files_are_revalidated():
+    r = client.get("/app.js")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+    assert "cache-control" not in client.get("/api/v1/evaluation/summary").headers
+
+
 def test_grid_counts_cells_and_drops_bad_points(silver_db):
     import duckdb
 
