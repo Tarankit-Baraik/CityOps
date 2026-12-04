@@ -72,3 +72,20 @@ added after them are a held-out check: do not change either value because of the
   = share of `facts` shown (extractive: the cited excerpts; gemini: the prose); refusals on unanswerable and
   ambiguous rows. Text-only answers (definitions, names) are scored on retrieval only.
 - The 3-K enrollment conflict (`MMR037`, p.42: narrative 43,083 vs table 43,678) is in the source itself.
+
+# Added 4 Dec 2026
+
+- **`rag_heldout.jsonl` `MMR129`–`MMR170` (42 rows).** Written by an LLM (Claude) from pages that no earlier question
+  cited: DOT, NYCEM, DOC, Parks, TLC, DOHMH, DFTA, DOE, libraries, CUNY, SBS, DVS, DEP, DOB, DDC, DCP, NYCHA, LPC and
+  DCWP. Every number in `facts` was checked by script to be printed on a cited page. The split is 33 answer, 4 false
+  premise, 4 abstain (one off-topic) and 1 ambiguous. Same rules as the rest of the file: test only, never tune on it.
+  `python evals/run_extra.py rag-split` scores the first 128 rows and the added rows separately.
+- **`assistant_golden.jsonl`, 32 rows with `"added": "2026-12-04"`.** Written after the keyword rules, so for the
+  rules they are held-out (the first 50 are in-sample). `python evals/run_extra.py assistant --mode keyword` splits the
+  scores.
+- **`llm_complaints.csv` (117 rows), not trusted.** Written by an LLM and labelled by hand. It is kept out of
+  `handwritten_complaints.csv` on purpose (see the rules above). It shows how much LLM-style text inflates scores
+  (0.80 accuracy against 0.51 on the hand-written set) and lets you compare training variants. Score it with
+  `python evals/run_extra.py textclf`.
+
+Full walkthrough: [docs/GUIDE.md](../docs/GUIDE.md).

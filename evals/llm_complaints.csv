@@ -1,0 +1,118 @@
+text,complaint_type,notes
+"cars double parked all down the block every morning, bus cant get thru",Illegal Parking,claude 2026-12-04
+"someone keeps parking in the bike lane outside the deli",Illegal Parking,claude 2026-12-04
+"truck parked at the hydrant since last nite",Illegal Parking,claude 2026-12-04
+"upstairs neighbors stomping and blasting music till 3am AGAIN",Noise - Residential,claude 2026-12-04
+"party in apt above me every weekend, walls shaking",Noise - Residential,claude 2026-12-04
+"dog in the next apartment barks all day while owner is out",Noise - Residential,claude 2026-12-04
+"no heat in the building since friday its freezing kids are sick",HEAT/HOT WATER,claude 2026-12-04
+"hot water comes out cold every morning for a week",HEAT/HOT WATER,claude 2026-12-04
+"radiators off all night landlord wont answer",HEAT/HOT WATER,claude 2026-12-04
+"some car is blocking my driveway i cant get to work",Blocked Driveway,claude 2026-12-04
+"van parked across our garage entrance 2 hours now",Blocked Driveway,claude 2026-12-04
+"cant get out of my driveway, partially blocked by a suv",Blocked Driveway,claude 2026-12-04
+"guys yelling and playing speakers on the sidewalk all night",Noise - Street/Sidewalk,claude 2026-12-04
+"crowd hanging outside the corner store screaming at 2am",Noise - Street/Sidewalk,claude 2026-12-04
+"people on the street corner with loud music every evening",Noise - Street/Sidewalk,claude 2026-12-04
+"roaches and mice all over my apartment, landlord does nothing",UNSANITARY CONDITION,claude 2026-12-04
+"garbage room in building overflowing and smells, bugs everywhere",UNSANITARY CONDITION,claude 2026-12-04
+"mold and dirt in the hallway, building never cleaned",UNSANITARY CONDITION,claude 2026-12-04
+"huge pothole in the middle of the avenue, my tire popped",Street Condition,claude 2026-12-04
+"the road is caving in near the intersection",Street Condition,claude 2026-12-04
+"asphalt all broken up after the utility work, cars swerving",Street Condition,claude 2026-12-04
+"bar downstairs has dj music till 4am every friday",Noise - Commercial,claude 2026-12-04
+"the club on the corner bass is so loud my windows rattle",Noise - Commercial,claude 2026-12-04
+"restaurant blasting music on their patio late at night",Noise - Commercial,claude 2026-12-04
+"car with no plates sitting on our street for weeks",Abandoned Vehicle,claude 2026-12-04
+"abandoned sedan flat tires been here a month",Abandoned Vehicle,claude 2026-12-04
+"old car parked and never moves, covered in tickets",Abandoned Vehicle,claude 2026-12-04
+"kitchen sink leaking under the cabinet and toilet keeps running",PLUMBING,claude 2026-12-04
+"bathroom pipe burst, landlord hasnt fixed in 2 weeks",PLUMBING,claude 2026-12-04
+"no water pressure in my shower and the drain is clogged",PLUMBING,claude 2026-12-04
+"water gushing out of the street from a broken main",Water System,claude 2026-12-04
+"fire hydrant open and spraying all day on the block",Water System,claude 2026-12-04
+"brown water coming out of every tap in the neighborhood",Water System,claude 2026-12-04
+"motorcycles revving engines up and down the street at midnight",Noise - Vehicle,claude 2026-12-04
+"car alarm going off for an hour nobody turns it off",Noise - Vehicle,claude 2026-12-04
+"ice cream truck idling and playing its song for hours",Noise - Vehicle,claude 2026-12-04
+"garbage wasnt picked up on our pickup day, bags on the curb",Missed Collection,claude 2026-12-04
+"recycling skipped again this week on my street",Missed Collection,claude 2026-12-04
+"sanitation missed our building trash two weeks in a row",Missed Collection,claude 2026-12-04
+"paint peeling off the ceiling and walls in my bedroom",PAINT/PLASTER,claude 2026-12-04
+"big chunks of plaster fell from the ceiling after a leak",PAINT/PLASTER,claude 2026-12-04
+"walls cracking and paint flaking in the kids room",PAINT/PLASTER,claude 2026-12-04
+"jackhammering from construction site starts at 6am",Noise,claude 2026-12-04
+"neighbors ac unit makes a loud humming all night",Noise,claude 2026-12-04
+"construction crew working after hours with loud machines",Noise,claude 2026-12-04
+"junk car with no wheels left on the block for months",Derelict Vehicles,claude 2026-12-04
+"derelict vehicle stripped and rusting near the park",Derelict Vehicles,claude 2026-12-04
+"sidewalk covered in litter and dog mess, never swept",Dirty Condition,claude 2026-12-04
+"the lot by the bodega is full of trash and debris",Dirty Condition,claude 2026-12-04
+"street is filthy, trash everywhere after the weekend",Dirty Condition,claude 2026-12-04
+"street light out on our corner its pitch black at night",Street Light Condition,claude 2026-12-04
+"lamp post flickering on and off all night",Street Light Condition,claude 2026-12-04
+"the front door of my building doesnt lock and the window is broken",DOOR/WINDOW,claude 2026-12-04
+"window wont close and cold air pouring in",DOOR/WINDOW,claude 2026-12-04
+"apartment door frame broken landlord ignores it",DOOR/WINDOW,claude 2026-12-04
+"helicopters flying low over the neighborhood all afternoon",Noise - Helicopter,claude 2026-12-04
+"tour helicopters buzzing overhead every 10 minutes",Noise - Helicopter,claude 2026-12-04
+"saw rats running in and out of the vacant lot",Rodent,claude 2026-12-04
+"rat burrows all along the tree pits on my street",Rodent,claude 2026-12-04
+"mice droppings and rats in the yard behind the building",Rodent,claude 2026-12-04
+"traffic light stuck on red at the intersection",Traffic Signal Condition,claude 2026-12-04
+"walk signal not working, people crossing blind",Traffic Signal Condition,claude 2026-12-04
+"signal knocked over after a crash",Traffic Signal Condition,claude 2026-12-04
+"water dripping through my ceiling from the apartment above",WATER LEAK,claude 2026-12-04
+"leak coming in from the roof every time it rains, bucket in the living room",WATER LEAK,claude 2026-12-04
+"water leaking down the wall in the bathroom from upstairs",WATER LEAK,claude 2026-12-04
+"tents set up under the overpass with people living there",Encampment,claude 2026-12-04
+"homeless camp on the sidewalk blocking the entrance",Encampment,claude 2026-12-04
+"group sleeping in tents along the park fence",Encampment,claude 2026-12-04
+"construction without permit going on next door, no safety fence",General Construction/Plumbing,claude 2026-12-04
+"building next door doing illegal work on weekends",General Construction/Plumbing,claude 2026-12-04
+"man sleeping on the subway stairs in the cold, needs help",Homeless Person Assistance,claude 2026-12-04
+"elderly woman sitting outside all night, seems homeless and confused",Homeless Person Assistance,claude 2026-12-04
+"person lying on the sidewalk not moving much, please send outreach",Homeless Person Assistance,claude 2026-12-04
+"someone dumped a pile of mattresses and tires on the corner",Illegal Dumping,claude 2026-12-04
+"contractor dumping construction debris in the empty lot at night",Illegal Dumping,claude 2026-12-04
+"bags of trash thrown out of a van onto our street",Illegal Dumping,claude 2026-12-04
+"basement flooding from the street drain, sewage smell",Sewer,claude 2026-12-04
+"catch basin clogged, whole intersection floods every storm",Sewer,claude 2026-12-04
+"sewer backing up into the street",Sewer,claude 2026-12-04
+"general repairs needed in apartment, nothing works",GENERAL,claude 2026-12-04
+"landlord wont fix anything, cabinets broken, outlets loose",GENERAL,claude 2026-12-04
+"outlet sparking in the kitchen and lights keep flickering",ELECTRIC,claude 2026-12-04
+"no electricity in half my apartment for 3 days",ELECTRIC,claude 2026-12-04
+"exposed wires hanging in the hallway",ELECTRIC,claude 2026-12-04
+"big branch fell on a parked car during the storm",Damaged Tree,claude 2026-12-04
+"tree split in half and leaning on the power lines",Damaged Tree,claude 2026-12-04
+"dead tree limb hanging over the sidewalk about to fall",Damaged Tree,claude 2026-12-04
+"stairs in my building are broken and floor tiles coming up",FLOORING/STAIRS,claude 2026-12-04
+"floor boards rotting in the bathroom",FLOORING/STAIRS,claude 2026-12-04
+"need pickup for an old couch and a fridge",Request Large Bulky Item Collection,claude 2026-12-04
+"how do i get my old mattress picked up",Request Large Bulky Item Collection,claude 2026-12-04
+"sidewalk slabs lifted by tree roots, people tripping",Sidewalk Condition,claude 2026-12-04
+"cracked broken sidewalk in front of the school",Sidewalk Condition,claude 2026-12-04
+"missing chunk of sidewalk near the bus stop",Sidewalk Condition,claude 2026-12-04
+"store charged me twice and refuses to refund",Consumer Complaint,claude 2026-12-04
+"shop sold me a broken phone and wont take it back",Consumer Complaint,claude 2026-12-04
+"overcharged at the deli, prices not posted",Consumer Complaint,claude 2026-12-04
+"please plant a tree in the empty tree pit on our block",New Tree Request,claude 2026-12-04
+"our street has no trees, can the city plant some",New Tree Request,claude 2026-12-04
+"stove doesnt work and the fridge is broken in my apartment",APPLIANCE,claude 2026-12-04
+"landlord provided oven not heating for weeks",APPLIANCE,claude 2026-12-04
+"tree branches blocking the street light and hitting windows",Overgrown Tree/Branches,claude 2026-12-04
+"overgrown tree covering the stop sign",Overgrown Tree/Branches,claude 2026-12-04
+"branches growing into the power lines need trimming",Overgrown Tree/Branches,claude 2026-12-04
+"park bathroom broken and locked all summer",Maintenance or Facility,claude 2026-12-04
+"playground swings broken and benches falling apart",Maintenance or Facility,claude 2026-12-04
+"water fountain in the park not working",Maintenance or Facility,claude 2026-12-04
+"kids fireworks in the street every night",Non-Emergency Police Matter,claude 2026-12-04
+"people drinking and fighting in the park every evening",Non-Emergency Police Matter,claude 2026-12-04
+"someone keeps trespassing in our building lobby",Non-Emergency Police Matter,claude 2026-12-04
+"its so loud",Noise - Residential,claude 2026-12-04 vague
+"water everywhere please help",WATER LEAK,claude 2026-12-04 vague
+"trash",Dirty Condition,claude 2026-12-04 vague
+"no heat no hot water and also mice",HEAT/HOT WATER,claude 2026-12-04 mixed
+"pothole and the street light is also out",Street Condition,claude 2026-12-04 mixed
+"loud music from a car parked in front of a hydrant",Noise - Vehicle,claude 2026-12-04 mixed

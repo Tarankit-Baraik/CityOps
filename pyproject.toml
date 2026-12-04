@@ -1,7 +1,7 @@
 [project]
 name = "cityops"
 version = "0.1.0"
-description = "CityOps AI: NYC 311 service-request triage and SLA-risk decision support (offline prototype)"
+description = "CityOps AI: NYC 311 service-request triage and SLA-risk decision support"
 requires-python = ">=3.12"
 dependencies = [
     "duckdb==2.0.1",
@@ -17,7 +17,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==9.1.1", "ruff==0.17.6"]
-ui = ["streamlit==1.67.0"]
 
 [build-system]
 requires = ["setuptools>=69"]

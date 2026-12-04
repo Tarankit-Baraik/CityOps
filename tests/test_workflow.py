@@ -44,6 +44,18 @@ def test_rules(wf):
     assert wf.transition(t["id"], "Assigned", "d", agency="HPD")["assigned_agency"] == "HPD"
 
 
+def test_stale_transition_is_rejected(wf, tmp_path, monkeypatch):
+    t = wf.create(REQ, suggestion(), None)
+    other = Workflow(tmp_path / "ops.sqlite")  # a second dispatcher (or a double-click) on the same ticket
+    seen = other.get(t["id"])
+    wf.transition(t["id"], "Approved", "d1")
+    monkeypatch.setattr(other, "get", lambda _id: seen)  # the second request decided on what it read before
+    with pytest.raises(TransitionError, match="changed"):
+        other.transition(t["id"], "Rejected", "d2", reason="duplicate")
+    other.close()
+    assert [h["to_state"] for h in wf.get(t["id"])["history"]] == ["New", "Suggested", "Approved"]
+
+
 def test_no_suggestion_cannot_be_approved(wf):
     t = wf.create(REQ, suggestion(agency=None, share=0.0), None)
     with pytest.raises(TransitionError):

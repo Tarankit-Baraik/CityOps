@@ -6,11 +6,13 @@ Run: uvicorn cityops.api:app --reload   (docs at /docs)
 import sqlite3
 from collections.abc import Iterator
 from datetime import date
+from pathlib import Path
 from typing import Annotated, Literal
 
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi import Path as PathParam
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from cityops import assistant, config, duration, llm, metrics, priority, rag, summary, textclf
@@ -19,9 +21,19 @@ from cityops.workflow import TransitionError, Workflow
 app = FastAPI(
     title="CityOps AI",
     version="0.1.0",
-    description="Offline decision-support prototype on NYC 311 open data. Not affiliated with NYC. "
+    description="Decision support on NYC 311 open data. Not affiliated with NYC. "
     "311 is non-emergency: call 911 for emergencies.",
 )
+
+
+@app.middleware("http")
+async def revalidate_web_files(request, call_next):
+    """Browsers re-check web/ files on every load (a cheap 304 when unchanged), so an update never mixes
+    a new stylesheet with an old script."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 Name = Annotated[str, Field(min_length=1, max_length=100)]
 
@@ -81,6 +93,14 @@ def analytics_volume(
 def analytics_unresolved(con: DB, area: str = "community_board", category: str | None = None,
                          limit: Annotated[int, Query(ge=1, le=metrics.MAX_ROWS)] = 50) -> list[dict]:
     return _call(metrics.unresolved_by_area, con, area=area, category=category, limit=limit)
+
+
+@app.get("/api/v1/analytics/grid")
+def analytics_grid(con: DB, start: date | None = None, end: date | None = None,
+                   category: str | None = None) -> dict:
+    """Request counts on a ~1 km square grid (cells under metrics.GRID_MIN_N requests are dropped)."""
+    return {"dlat": metrics.GRID_DLAT, "dlon": metrics.GRID_DLON, "min_n": metrics.GRID_MIN_N,
+            "cells": metrics.grid(con, start, end, category)}
 
 
 @app.get("/api/v1/analytics/agencies")
@@ -291,3 +311,9 @@ def rag_query(body: PolicyQuestion) -> dict:
         return rag.answer(rag.load_index(rag.INDEX), body.question, body.mode)
     except (llm.LLMError, rag.RAGError) as e:
         raise HTTPException(503, str(e)) from None
+
+
+# Web frontend (web/): mounted last so every API route above wins.
+WEB_DIR = Path("web")
+if WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

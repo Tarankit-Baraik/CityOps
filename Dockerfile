@@ -8,13 +8,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY pyproject.toml README.md constraints.txt ./
 COPY src ./src
-RUN pip install -c constraints.txt ".[ui]"
-COPY ui ./ui
+RUN pip install -c constraints.txt .
 COPY evals ./evals
+COPY web ./web
 
 # Run as a non-root user; data/ and reports/ are bind-mounted from the host.
 RUN useradd --create-home app && mkdir -p data reports && chown -R app /app
 USER app
 
-EXPOSE 8000 8501
+EXPOSE 8000
 CMD ["uvicorn", "cityops.api:app", "--host", "0.0.0.0", "--port", "8000"]

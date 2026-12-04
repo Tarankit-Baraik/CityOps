@@ -46,6 +46,16 @@ def test_retries_429_then_succeeds(tmp_path):
     assert len(calls) == 2
 
 
+def test_gives_up_after_attempts(tmp_path, monkeypatch):
+    slept = []
+    monkeypatch.setattr(llm.time, "sleep", slept.append)
+    client, calls = mock([(429, {})])
+    with pytest.raises(llm.LLMError, match="after 3 attempts"):
+        llm.generate_json("p", SCHEMA, tmp_path, client)
+    assert len(calls) == llm.ATTEMPTS and len(slept) == llm.ATTEMPTS - 1  # no wait after the last try
+    assert not list(tmp_path.iterdir())  # nothing cached on failure
+
+
 def test_errors(tmp_path, monkeypatch):
     client, _ = mock([(400, {"error": "bad"})])
     with pytest.raises(llm.LLMError, match="400"):

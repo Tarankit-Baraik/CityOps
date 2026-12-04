@@ -80,3 +80,9 @@ def test_api_assistant_and_summary(silver_db, monkeypatch):
     assert c.post("/api/v1/assistant/query", json={"question": "requests by borough", "mode": "gemini"}
                   ).status_code == 503
     assert c.get("/api/v1/summary").json()["summary"].startswith("Week ending")
+
+
+def test_vocab_order_is_stable(con):
+    types, cats = assistant.vocab(con)
+    assert cats == sorted(cats) and len(cats) == len(set(cats))
+    assert assistant.vocab(con) == (types, cats)

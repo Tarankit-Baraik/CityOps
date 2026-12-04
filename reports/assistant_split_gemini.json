@@ -1,0 +1,97 @@
+{
+  "mode": "gemini",
+  "original": {
+    "questions": 50,
+    "tool_accuracy": 1.0,
+    "tool_and_args_accuracy": 0.85,
+    "abstained_when_should": 1.0,
+    "wrongly_abstained": 0
+  },
+  "added": {
+    "questions": 32,
+    "tool_accuracy": 1.0,
+    "tool_and_args_accuracy": 0.7692,
+    "abstained_when_should": 1.0,
+    "wrongly_abstained": 0
+  },
+  "added_failures": [
+    {
+      "question": "How long do Dirty Condition reports take to resolve in Manhattan?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Dirty Condition"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Resolution time benchmark for Damaged Tree in Queens",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Damaged Tree"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "How quickly is an Abandoned Vehicle complaint closed in the Bronx?",
+      "expected": "benchmark",
+      "got": "benchmark",
+      "args": {
+        "complaint_type": "Abandoned Vehicle"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Top complaint types in Queens in 2025",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "complaint_type"
+        ],
+        "borough": "QUEENS",
+        "complaint_type": "Top complaint types in Queens in 2025"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "Number of street light and traffic signal problems by borough",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "borough",
+          "complaint_type"
+        ],
+        "complaint_type": "street light and traffic signal problems"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "question": "How many rodent complaints by month?",
+      "expected": "volume",
+      "got": "volume",
+      "args": {
+        "group_by": [
+          "month"
+        ],
+        "complaint_type": "rodent"
+      },
+      "tool_ok": true,
+      "args_ok": false
+    }
+  ],
+  "all": {
+    "questions": 82,
+    "tool_accuracy": 1.0,
+    "tool_and_args_accuracy": 0.8182,
+    "abstained_when_should": 1.0,
+    "wrongly_abstained": 0
+  }
+}

@@ -22,6 +22,7 @@ API_REVISION = "2026-05-20"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 RETRY_STATUS = {429, 500, 502, 503, 504}
 BACKOFF_SECONDS = 5
+ATTEMPTS = 3  # worst case ~15 s of waiting, so a web request fails fast; evaluation re-runs resume from the cache
 
 
 class LLMError(RuntimeError):
@@ -89,15 +90,16 @@ def generate_json(prompt: str, schema: dict, cache_dir: Path | None = None,
     own = client is None
     client = client or httpx.Client(timeout=120)
     try:
-        for attempt in range(5):
+        for attempt in range(ATTEMPTS):
             r = client.post(URL, json=body, headers=headers)
             if r.status_code == 200:
                 break
             if r.status_code not in RETRY_STATUS:
                 raise LLMError(f"Gemini HTTP {r.status_code}: {r.text[:300]}")
-            time.sleep(BACKOFF_SECONDS * 2**attempt)
+            if attempt < ATTEMPTS - 1:  # no pointless wait after the last try
+                time.sleep(BACKOFF_SECONDS * 2**attempt)
         else:
-            raise LLMError("Gemini still rate-limited/unavailable after 5 attempts (free-tier quota?)")
+            raise LLMError(f"Gemini still rate-limited/unavailable after {ATTEMPTS} attempts (free-tier quota?)")
     finally:
         if own:
             client.close()
@@ -108,6 +110,8 @@ def generate_json(prompt: str, schema: dict, cache_dir: Path | None = None,
     except json.JSONDecodeError as e:
         raise LLMError(f"model returned non-JSON output: {text[:200]!r}") from e
     cache_dir.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"model": model, "api_revision": API_REVISION, "prompt": prompt, "output": output}),
-                    encoding="utf-8")
+    tmp = path.with_suffix(".tmp")  # write then rename: a killed run never leaves a half-written cache entry
+    tmp.write_text(json.dumps({"model": model, "api_revision": API_REVISION, "prompt": prompt, "output": output}),
+                   encoding="utf-8")
+    tmp.replace(path)
     return output

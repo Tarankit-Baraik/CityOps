@@ -15,15 +15,3 @@ services:
         required: false
     environment:
       HF_HUB_OFFLINE: "1"  # embedding model comes from data/models/embed (run `rag index` on the host first)
-
-  ui:
-    build: .
-    image: cityops-ai
-    depends_on:
-      - api
-    command: ["streamlit", "run", "ui/app.py", "--server.port", "8501", "--server.address", "0.0.0.0",
-              "--server.headless", "true"]
-    ports:
-      - "127.0.0.1:8501:8501"
-    environment:
-      CITYOPS_API_URL: http://api:8000

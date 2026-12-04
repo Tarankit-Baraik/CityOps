@@ -245,8 +245,9 @@ GOLDEN = Path("evals/assistant_golden.jsonl")
 def vocab(con) -> tuple[list[str], list[str]]:
     # most frequent first, so a case-variant name ("Heat/Hot Water") loses ties to the main one ("HEAT/HOT WATER")
     types = [r[0] for r in con.execute("SELECT complaint_type FROM silver_requests WHERE complaint_type IS NOT NULL "
-                                       "GROUP BY 1 ORDER BY count(*) DESC").fetchall()]
-    cats = [r[0] for r in con.execute("SELECT DISTINCT category FROM taxonomy").fetchall()]
+                                       "GROUP BY 1 ORDER BY count(*) DESC, 1").fetchall()]
+    # sorted: the Gemini prompt lists these, and an unstable order changes the prompt (cache misses, score drift)
+    cats = [r[0] for r in con.execute("SELECT DISTINCT category FROM taxonomy ORDER BY 1").fetchall()]
     return types, cats
 
 
