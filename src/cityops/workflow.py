@@ -67,7 +67,8 @@ class Workflow:
             self.con.executescript(MIGRATIONS[version])
         if start < 2:  # new or migrated file only: the schema script writes, and a write on every open locks readers
             self.con.executescript(SCHEMA)
-            self.con.execute("PRAGMA journal_mode = WAL")  # readers no longer wait for a writer
+        # Every open, so files created before WAL was added convert too; a no-op once the file is in WAL.
+        self.con.execute("PRAGMA journal_mode = WAL")  # readers no longer wait for a writer
 
     def close(self) -> None:
         self.con.close()
@@ -136,6 +137,10 @@ class Workflow:
         history = [dict(r) for r in self.con.execute("SELECT * FROM audit WHERE ticket_id = ? ORDER BY id",
                                                      (ticket_id,))]
         return dict(row) | {"history": history}
+
+    def keys(self) -> list[str]:
+        """unique_key of every ticket (shortcut: all keys, fine for a local queue; filter by day if it grows large)."""
+        return [r[0] for r in self.con.execute("SELECT unique_key FROM tickets")]
 
     def list(self, state: str | None = None, limit: int = 100) -> list[dict]:
         return [dict(r) for r in self.con.execute(

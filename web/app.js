@@ -261,7 +261,7 @@ async function triage() {
       const msg = el("p", { class: "fine" });
       detail.replaceChildren(
         el("h2", {}, `#${t.id} · ${t.complaint_type}`),
-        el("p", { class: "desc" }, `${fmt.title(t.borough?.toLowerCase())} · created ${t.created_local} · ${t.community_board ?? ""}`),
+        el("p", { class: "desc" }, `${fmt.title(t.borough?.toLowerCase())} · created ${t.created_local}`),
         el("div", { class: "chips", style: { marginBottom: "10px" } }, tierTag(t.priority), el("span", { class: "tag" }, t.state),
           t.needs_human_triage ? el("span", { class: "tag p2" }, "needs human triage") : ""),
         legendDefs([["Suggested", `${t.suggested_agency ?? "none"} (historical share ${fmt.pct(t.confidence, 0)}, ${t.model_version})`],
