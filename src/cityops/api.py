@@ -208,7 +208,7 @@ def _create(con, wf: Workflow, req: dict, risk: dict | None) -> dict:
 def tickets_import(body: ImportRequest, con: DB, wf: OPS) -> dict:
     """Replay historical requests created on `day` as new tickets (skips ones already imported)."""
     created = []
-    reqs = metrics.intake(con, day=body.day, limit=body.limit)
+    reqs = metrics.intake(con, day=body.day, limit=body.limit, skip=wf.keys())
     model = _model()
     risks = duration.score(con, model, [r["unique_key"] for r in reqs]) if model and reqs else {}
     for req in reqs:

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CityOps AI · video stage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+  :root { --violet: #7c3aed; --violet-2: #a78bfa; --violet-3: #c4b5fd; --ink: #f4f4f2; --ink-2: #a8a8a4; --bg: #060608; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+  body { font-family: "Inter", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; font-feature-settings: "ss01", "cv11"; }
+  #stage { position: absolute; inset: 0; overflow: hidden; perspective: 2400px; perspective-origin: 50% 45%; }
+  .layer, .scene { position: absolute; inset: 0; perspective: 2400px; perspective-origin: 50% 45%; }
+  #bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 50% 120%, #14101f 0%, transparent 70%), #060608; }
+  #bg .glow { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; opacity: .5; }
+  #bg .g1 { background: radial-gradient(circle, rgba(124,58,237,.45) 0%, rgba(124,58,237,.18) 35%, transparent 68%); }
+  #bg .g2 { background: radial-gradient(circle, rgba(56,92,190,.28) 0%, rgba(56,92,190,.1) 35%, transparent 68%); }
+  #bggrid { position: absolute; inset: -200px; opacity: .55;
+    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 96px 96px; -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 20%, transparent 75%); }
+  #grain { display: none; }
+  #vignette { position: absolute; inset: 0; z-index: 49; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+  #fade { position: absolute; inset: 0; background: #000; z-index: 60; opacity: 0; }
+
+  /* device screen */
+  .screen { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden;
+            background: #0a0a0a; backface-visibility: hidden; will-change: transform; }
+  .screen img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
+  .screen .rim { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+                 box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .screen .sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0;
+                   background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.12) 45%, transparent 60%); }
+  .shadow { position: absolute; left: -160px; top: -120px; width: 2240px; height: 1320px; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0,0,0,.95) 55%, transparent 100%); opacity: 0; }
+  .cursor { position: absolute; left: 0; top: 0; width: 34px; height: 34px; z-index: 5; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+  .ripple { position: absolute; left: 0; top: 0; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%;
+            border: 3px solid var(--violet-3); opacity: 0; z-index: 4; }
+
+  /* type */
+  .words { position: absolute; white-space: nowrap; }
+  .w { display: inline-block; overflow: hidden; vertical-align: top; padding: .06em .02em .14em; margin: -.06em -.02em -.14em; }
+  .wi { display: inline-block; will-change: transform; }
+  .accent { color: var(--violet-2); }
+  .grad { background: linear-gradient(100deg, #fff 10%, var(--violet-3) 55%, var(--violet-2) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mega { font-size: 168px; font-weight: 700; letter-spacing: -.055em; line-height: 1; }
+  .big { font-size: 112px; font-weight: 700; letter-spacing: -.05em; line-height: 1.02; }
+  .mid { font-size: 76px; font-weight: 650; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+  .sub { font-size: 38px; font-weight: 400; color: var(--ink-2); letter-spacing: -.01em; }
+  .small { font-size: 26px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+  .mono { font-family: "JetBrains Mono", monospace; letter-spacing: -.02em; }
+  .center { left: 0; right: 0; text-align: center; }
+
+  /* lower-third caption */
+  .cap { position: absolute; left: 110px; bottom: 96px; z-index: 30; }
+  .cap .pill { display: inline-flex; align-items: center; gap: 12px; padding: 9px 18px 9px 12px; border-radius: 999px; font-size: 22px; font-weight: 600;
+               background: rgba(18,16,26,.88); border: 1px solid rgba(167,139,250,.35); color: var(--violet-3); margin-bottom: 18px; }
+  .cap .pill b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--violet); color: #fff; font: 700 15px "JetBrains Mono", monospace; }
+  .cap .line { font-size: 54px; font-weight: 600; letter-spacing: -.03em; line-height: 1.12; text-shadow: 0 2px 30px rgba(0,0,0,.65); }
+  .capbg { position: absolute; left: 0; right: 0; bottom: 0; height: 460px; z-index: 29; pointer-events: none;
+           background: linear-gradient(to top, rgba(4,4,6,.92) 0%, rgba(4,4,6,.75) 35%, transparent 100%); opacity: 0; }
+
+  .keycap { display: inline-grid; place-items: center; min-width: 96px; height: 96px; padding: 0 22px; border-radius: 20px; margin: 0 10px;
+            font: 700 46px "JetBrains Mono", monospace; color: #fff; background: linear-gradient(#26222f, #16131d);
+            border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 0 #0b0910, 0 18px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15); }
+  .stat { position: absolute; left: 0; right: 0; text-align: center; }
+  .stat .num { font-size: 230px; font-weight: 750; font-weight: 700; letter-spacing: -.06em; line-height: 1; }
+  .stat .lbl { margin-top: 26px; font-size: 44px; font-weight: 500; color: var(--ink-2); letter-spacing: -.02em; }
+  .logo svg { overflow: visible; }
+  .caret { display: inline-block; width: 6px; height: .95em; background: var(--violet-2); vertical-align: -0.1em; margin-left: 6px; }
+  .tag { position: absolute; font-size: 30px; font-weight: 600; letter-spacing: -.01em; padding: 14px 24px; border-radius: 16px;
+         background: rgba(14,12,20,.78); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(18px); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .tag i { font-style: normal; color: var(--violet-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="mb" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur id="mbx" stdDeviation="0 0"/></filter>
+</svg>
+<div id="stage">
+  <div id="bg"><div class="glow g1"></div><div class="glow g2"></div><div id="bggrid"></div></div>
+</div>
+<canvas id="grain" width="512" height="512"></canvas>
+<div id="vignette"></div>
+<div id="fade"></div>
+<script src="stage.js"></script>
+</body>
+</html>

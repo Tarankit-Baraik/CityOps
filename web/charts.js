@@ -105,10 +105,13 @@ export function barChart(root, { items, valueFmt = fmt.int, max }) {
 export function groupedBars(root, { groups, valueFmt = (v) => fmt.num(v, 3), max, note, legend: showLegend = true }) {
   const keys = groups[0]?.values ?? [];
   const top = max ?? Math.max(1e-9, ...groups.flatMap((g) => g.values.map((v) => v.value ?? 0)));
-  const legend = el("div", { class: "legend" }, keys.map((k) => el("button", { type: "button", tabindex: "-1", "aria-pressed": "true" },
+  const legend = el("div", { class: "legend" }, keys.map((k) => el("span", { class: "item" },
     el("span", { class: "key box", style: { "--c": k.color } }), k.label)));
+  const rowsFor = (g) => g.values.map((x) => ({ value: valueFmt(x.value), label: x.label, color: x.color }));
+  const focusTip = (g) => (e) => { const r = e.currentTarget.getBoundingClientRect(); showTip(r.right - 160, r.top, g.label, rowsFor(g)); };
   const body = el("div", { class: "bars gbars" }, groups.map((g) => el("div", { class: "group" },
-    el("div", { class: "bar-row" }, el("span", { class: "lbl", title: g.label }, g.label),
+    el("div", { class: "bar-row", tabindex: "0", "aria-label": `${g.label}: ${g.values.map((x) => `${x.label} ${valueFmt(x.value)}`).join(", ")}`,
+                onfocus: focusTip(g), onblur: hideTip }, el("span", { class: "lbl", title: g.label }, g.label),
       el("div", { class: "track" }, g.values.map((v) => {
         const tipFn = (e) => showTip(e.clientX, e.clientY, g.label, g.values.map((x) => ({ value: valueFmt(x.value), label: x.label, color: x.color })));
         return el("div", { onpointermove: tipFn, onpointerleave: hideTip },
@@ -120,9 +123,12 @@ export function groupedBars(root, { groups, valueFmt = (v) => fmt.num(v, 3), max
 
 // rows: [{label, parts: [{key, label, value, color}]}] — each row sums to ~1
 export function stackChart(root, { rows, parts }) {
-  const legend = el("div", { class: "legend" }, parts.map((p) => el("button", { type: "button", tabindex: "-1", "aria-pressed": "true" },
+  const legend = el("div", { class: "legend" }, parts.map((p) => el("span", { class: "item" },
     el("span", { class: "key box", style: { "--c": p.color } }), p.label)));
-  const body = el("div", { class: "bars" }, rows.map((r) => el("div", { class: "bar-row" },
+  const shares = (r) => r.parts.filter((x) => x.value > 0).map((x) => ({ value: fmt.pct(x.value), label: x.label, color: x.color }));
+  const body = el("div", { class: "bars" }, rows.map((r) => el("div", { class: "bar-row", tabindex: "0",
+    "aria-label": `${r.label}: ${shares(r).map((x) => `${x.label} ${x.value}`).join(", ")}`,
+    onfocus: (e) => { const b = e.currentTarget.getBoundingClientRect(); showTip(b.right - 160, b.top, r.label, shares(r)); }, onblur: hideTip },
     el("span", { class: "lbl", title: r.label }, r.label),
     el("div", { class: "stack" }, r.parts.filter((p) => p.value > 0).map((p) => el("div", {
       style: { flex: `${p.value} 0 0`, "--c": p.color },

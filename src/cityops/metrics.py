@@ -186,16 +186,19 @@ def hotspots(con, limit: int = 50) -> list[dict]:
                              {"limit": max(1, min(limit, MAX_ROWS))}))
 
 
-def intake(con, unique_key: str | None = None, day: date | None = None, limit: int = 1) -> list[dict]:
-    """Intake-time view of historical requests (no agency, status or closure: those are outcomes)."""
+def intake(con, unique_key: str | None = None, day: date | None = None, limit: int = 1,
+           skip: list[str] | None = None) -> list[dict]:
+    """Intake-time view of historical requests (no agency, status or closure: those are outcomes).
+    `skip`: keys to leave out (already-imported tickets), so a repeat import moves on to the next requests."""
     return _rows(con.execute("""
         SELECT unique_key, complaint_type, descriptor, borough, community_board, channel, created_local
         FROM silver_requests
         WHERE ($key IS NULL OR unique_key = $key)
           AND ($day IS NULL OR created_local >= CAST($day AS DATE)
                AND created_local < CAST($day AS DATE) + INTERVAL 1 DAY)
+          AND NOT list_contains($skip, unique_key)
         ORDER BY created_local, unique_key LIMIT $limit""",
-        {"key": unique_key, "day": day, "limit": max(1, min(limit, 500))}))
+        {"key": unique_key, "day": day, "limit": max(1, min(limit, 500)), "skip": skip or []}))
 
 
 def route(con, complaint_type: str, as_of: datetime | None = None, months: int = 12, k: int = 3) -> dict:

@@ -91,6 +91,13 @@ def test_ticket_api_flow(silver_db):
     assert t["priority"] == "P3"  # parking, no model risk, no anomalies table
 
 
+def test_repeat_import_moves_on_to_the_next_requests(silver_db):
+    c = TestClient(app)
+    sizes = [c.post("/api/v1/tickets/import", json={"day": "2023-02-01", "limit": 4}).json()["created"]
+             for _ in range(4)]
+    assert sizes == [4, 4, 2, 0]  # 10 requests that day, none imported twice
+
+
 def test_priority_stored_and_orders_queue(wf):
     low = wf.create(REQ, suggestion(), {"sla_breach_probability": 0.9, "simulated_sla_hours": 1.0},
                     {"tier": "P3", "reasons": ["x"]})
@@ -115,6 +122,17 @@ def test_concurrent_opens_do_not_lock(tmp_path):
             w.close()
 
     assert set(ThreadPoolExecutor(16).map(open_and_list, range(300))) == {1}  # was "database is locked"
+
+
+def test_existing_database_switches_to_wal(tmp_path):
+    path = tmp_path / "old.sqlite"
+    Workflow(path).close()
+    con = sqlite3.connect(path)
+    con.execute("PRAGMA journal_mode = DELETE")  # a v2 file made before WAL was enabled on every open
+    con.close()
+    w = Workflow(path)
+    assert w.con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    w.close()
 
 
 def test_migrates_v1_database(tmp_path):

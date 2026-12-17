@@ -8,3 +8,6 @@ __pycache__/
 data/
 .claude/
 HANDOFF.md
+# video renders and captures (large, reproducible with video/)
+video/assets/
+video/out/

@@ -105,9 +105,9 @@ export function legendDefs(pairs) {
 export function table(rows, columns, { caption, onRow, selected } = {}) {
   const head = el("tr", {}, columns.map((c) => el("th", { class: c.num ? "num" : null, scope: "col" }, c.label)));
   const body = rows.map((r, i) => el("tr", {
-    class: onRow ? "clickable" : null, tabindex: onRow ? "0" : null, "aria-selected": selected != null ? String(selected(r)) : null,
+    class: onRow ? "clickable" : null, tabindex: onRow ? "0" : null, "aria-current": selected?.(r) ? "true" : null,
     onclick: onRow ? () => onRow(r, i) : null,
-    onkeydown: onRow ? (e) => { if (e.key === "Enter") onRow(r, i); } : null,
+    onkeydown: onRow ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRow(r, i); } } : null,
   }, columns.map((c) => {
     const v = r[c.key];
     const text = c.fmt ? c.fmt(v, r) : v ?? "—";
