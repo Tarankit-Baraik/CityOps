@@ -4,6 +4,7 @@ import { BOROUGHS, mountHomeMap } from "./map.js";
 import { answerBox, api, card, cleanup, el, fmt, hideTip, ICONS, legendDefs, pageHead, seg, table } from "./util.js";
 
 const view = document.getElementById("view");
+document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); view.focus(); });
 const icon = (name) => el("span", { class: "ico", html: ICONS[name], "aria-hidden": "true" });
 const errorBox = (e) => el("p", { class: "error", role: "alert" }, `Could not load: ${e.message}`);
 
@@ -88,6 +89,11 @@ async function home() {
   const perSel = el("select", { "aria-label": "Period" },
     [["last6", "Last 6 months"], ["last12", "Last 12 months"], ["y2025", "Year 2025"], ["all", "All (2022 →)"]].map(([v, t]) => el("option", { value: v }, t)));
   const ramp = el("div"), status = el("p", { class: "fine", style: { margin: "6px 0 0" } }, "Loading grid…");
+  const cellInfo = el("div", { class: "cell-info", "aria-live": "polite", hidden: true });
+  const showCell = (p) => {
+    cellInfo.hidden = false;
+    cellInfo.replaceChildren(el("b", {}, fmt.int(p.requests)), ` requests in the cell at ${(+p.lat).toFixed(3)}°N, ${Math.abs(+p.lon).toFixed(3)}°W · busiest: ${fmt.title(p.top)}`);
+  };
   const heatBtn = el("button", { class: "btn toggle", type: "button", "aria-pressed": "true", onclick: () => {
     const on = heatBtn.getAttribute("aria-pressed") !== "true";
     heatBtn.setAttribute("aria-pressed", String(on));
@@ -95,8 +101,10 @@ async function home() {
   } }, "Heatmap");
   const mapCard = el("div", { class: "map-card" }, el("h3", {}, "311 requests per ~1 km² cell"),
     el("div", { class: "muted small" }, "Square grid over the five boroughs, extending into New Jersey, Westchester and Nassau."),
-    el("div", { class: "row" }, perSel, catSel), ramp, status,
-    el("div", { class: "actions" }, heatBtn, el("button", { class: "btn", type: "button", onclick: () => mapApi?.flyTo(null) }, "Reset view")));
+    el("div", { class: "row" }, perSel, catSel), ramp, status, cellInfo,
+    el("div", { class: "actions" }, heatBtn, el("button", { class: "btn", type: "button", onclick: () => mapApi?.flyTo(null) }, "Reset view")),
+    el("p", { class: "fine", style: { margin: "8px 0 0" } }, "Keyboard: focus the map, arrows to pan, Enter to open the centre cell. ",
+      el("a", { href: "#/analytics" }, "Same data as tables")));
   homeNode = el("div", { class: "home" }, mapEl, panel, mapCard);
   view.replaceChildren(homeNode);
 
@@ -135,7 +143,7 @@ async function home() {
       const pad = () => (innerWidth > 760 ? panel.getBoundingClientRect().right - mapEl.getBoundingClientRect().left + 10 : 0);
       // Home view keeps NYC clear of the map card in the top-right corner.
       const cardPad = innerWidth > 760 ? mapCard.offsetWidth + 28 : 0;
-      mapApi = await mountHomeMap(mapEl, { theme: document.documentElement.dataset.theme, leftPad: pad(), rightPad: cardPad });
+      mapApi = await mountHomeMap(mapEl, { theme: document.documentElement.dataset.theme, leftPad: pad(), rightPad: cardPad, onCellClick: showCell });
       // These listeners live as long as the kept home page; the map updates even while another page is open.
       window.addEventListener("themechange", async (e) => { const r = await mapApi.setTheme(e.detail); if (lastLegend) drawRamp({ ...lastLegend, ramp: r }); });
       window.addEventListener("resize", () => { if (homeNode.isConnected) mapApi.setLeftPad(pad()); });
@@ -193,7 +201,7 @@ async function triage() {
 
   const day = el("input", { type: "date", value: "2025-03-03", "aria-label": "Day to replay" });
   const n = el("input", { type: "number", min: "1", max: "200", value: "25", "aria-label": "How many requests", style: { width: "90px" } });
-  const importMsg = el("p", { class: "fine" });
+  const importMsg = el("p", { class: "fine", role: "status" });
   const importer = el("form", { class: "form-grid", onsubmit: async (e) => {
     e.preventDefault();
     importMsg.textContent = "Importing…";
@@ -201,7 +209,7 @@ async function triage() {
       const r = await api("/api/v1/tickets/import", { method: "POST", body: { day: day.value, limit: +n.value } });
       importMsg.textContent = `Created ${r.created} tickets (already-imported requests are skipped).`;
       loadQueue();
-    } catch (err) { importMsg.textContent = err.message; }
+    } catch (err) { importMsg.replaceChildren(el("span", { class: "error-msg", role: "alert" }, err.message)); }
   } }, el("div", { class: "form-row" }, el("label", {}, "Replay requests created on", day), el("label", {}, "How many", n),
     el("button", { class: "btn primary", type: "submit" }, "Import as new tickets")), importMsg);
 
@@ -230,10 +238,14 @@ async function triage() {
     card("Classify a new complaint", "Free text is scored by a local TF-IDF model (no LLM) and is not stored.", classify),
     card("Replay a past day", "Loads real historical requests as new tickets, using only the information available when each was created.", importer)));
 
+  let showAll = false;
   async function loadQueue() {
     tableBox.classList.add("loading");
     try {
-      const rows = await api("/api/v1/tickets", { params: state === "All" ? {} : { state } });
+      const all = await api("/api/v1/tickets", { params: state === "All" ? {} : { state } });
+      const rows = showAll ? all : all.slice(0, 25);
+      const more = all.length > rows.length
+        ? el("button", { class: "btn", type: "button", style: { marginTop: "10px" }, onclick: () => { showAll = true; loadQueue(); } }, `Show all ${all.length} tickets`) : null;
       tableBox.replaceChildren(rows.length ? table(rows, [
         { key: "id", label: "#", num: true }, { key: "priority", label: "Tier", fmt: tierTag },
         { key: "complaint_type", label: "Problem type" }, { key: "borough", label: "Borough", fmt: (v) => fmt.title(v?.toLowerCase()) },
@@ -242,14 +254,14 @@ async function triage() {
         { key: "simulated_sla_hours", label: "Sim. SLA", num: true, fmt: fmt.hours },
         ...(state === "All" ? [{ key: "state", label: "State" }] : []),
       ], { caption: "Ticket queue", onRow: (r) => openTicket(r.id), selected: (r) => r.id === selectedId })
-        : el("p", { class: "notice" }, `No tickets in “${state}”. Import a past day below to create some.`));
+        : el("p", { class: "notice" }, `No tickets in “${state}”. Import a past day below to create some.`), more ?? "");
     } catch (e) { tableBox.replaceChildren(errorBox(e)); }
     tableBox.classList.remove("loading");
   }
 
   async function openTicket(id) {
     selectedId = id;
-    tableBox.querySelectorAll("tr[aria-selected]").forEach((tr) => tr.setAttribute("aria-selected", String(tr.firstChild.textContent === String(id))));
+    tableBox.querySelectorAll("tbody tr").forEach((tr) => tr.toggleAttribute("aria-current", tr.firstChild.textContent === String(id)));
     try {
       const t = await api(`/api/v1/tickets/${id}`);
       const reasons = JSON.parse(t.priority_reasons || "[]");
@@ -258,7 +270,7 @@ async function triage() {
       const actor = el("input", { type: "text", value: "dispatcher", maxlength: "50" });
       const reason = el("input", { type: "text", maxlength: "500", placeholder: "Required for Rejected / Escalated" });
       const agency = el("input", { type: "text", maxlength: "20", placeholder: "Required when assigning after a rejection" });
-      const msg = el("p", { class: "fine" });
+      const msg = el("p", { class: "error-msg", role: "alert" });
       detail.replaceChildren(
         el("h2", {}, `#${t.id} · ${t.complaint_type}`),
         el("p", { class: "desc" }, `${fmt.title(t.borough?.toLowerCase())} · created ${t.created_local}`),
@@ -680,17 +692,25 @@ function evalSections(R) {
 
 async function models() {
   const holder = el("div", {}, el("p", { class: "muted" }, "Loading reports…"));
+  const jump = el("nav", { class: "section-nav", "aria-label": "Jump to section", style: { marginBottom: "18px" } });
   let mode = "charts", R = null;
   view.replaceChildren(el("div", { class: "page" },
     pageHead({ eyebrow: "Workspace · Model evaluation", title: "Model evaluation",
       lede: "Each model compared with the simple rule it must beat, on data it never saw. Charts show the comparison; Numbers shows exact values and the raw reports." }),
     el("div", { class: "filters" }, seg([["charts", "Charts"], ["numbers", "Numbers"]], mode, (v) => { mode = v; render(); }, "View"),
       el("span", { class: "fine" }, "Blue: model in use · Grey: baseline · Other colours: alternatives")),
+    jump,
     holder, limitsCard(["data", "analytics", "models", "assistant", "operations"])));
   try { R = await api("/api/v1/evaluation/summary"); render(); } catch (e) { holder.replaceChildren(errorBox(e)); }
 
   function render() {
     const secs = evalSections(R);
+    // buttons, not #anchors: the hash belongs to the page router
+    jump.replaceChildren(...[...secs.map((s) => s.title), "Limitations"].map((title, k) => el("a", { href: "#", onclick: (e) => {
+      e.preventDefault();
+      const target = k < secs.length ? holder.children[k] : holder.nextElementSibling;
+      target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    } }, title.replace(/ \(.*\)$/, ""))));
     holder.replaceChildren(...secs.map((s) => {
       if (mode === "charts") {
         return card(s.title, s.desc, ...s.charts.map((c) => {

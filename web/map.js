@@ -34,6 +34,8 @@ const PALETTE = {
            label: "#4f4f4e", placeLabel: "#262626", roadLabel: "#5a5a59", majorLabel: "#3a3a39", waterLabel: "#56677a",
            halo: "#d9dad8", grid: "rgba(0,0,0,0.13)", gridClear: "rgba(0,0,0,0)", hover: "#000000", ramp: HEAT },
 };
+// Respect the OS "reduce motion" setting: fly-ins become instant jumps.
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const DROP = /^(natural_earth|road_area_pattern|poi_|highway-shield|road_shield|road_one_way|airport)/;
 
 function paintFor(layer, P) {
@@ -158,10 +160,17 @@ export async function mountHomeMap(container, { theme, leftPad, rightPad = 0, on
     tip.style.top = `${Math.max(8, Math.min(e.point.y + 14, H - h - 8))}px`;
   });
   map.on("mouseleave", "cells-fill", () => { setHover(null); tip.style.display = "none"; map.getCanvas().style.cursor = ""; });
-  map.on("click", "cells-fill", (e) => {
-    const p = e.features[0].properties;
-    map.flyTo({ center: [+p.lon, +p.lat], zoom: 15.4, pitch: 55, bearing: -18, speed: 0.9, curve: 1.5, essential: true });
+  const openCell = (p) => {
+    map.flyTo({ center: [+p.lon, +p.lat], zoom: 15.4, pitch: 55, bearing: -18, speed: 0.9, curve: 1.5, essential: !REDUCED });
     onCellClick?.(p);
+  };
+  map.on("click", "cells-fill", (e) => openCell(e.features[0].properties));
+  // Keyboard: MapLibre already pans with the arrow keys; Enter opens the cell under the centre of the view.
+  map.getCanvas().addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !map.getLayer("cells-fill")) return;
+    const c = map.project(map.getCenter());
+    const f = map.queryRenderedFeatures([c.x, c.y], { layers: ["cells-fill"] })[0];
+    if (f) openCell(f.properties);
   });
   // A / D rotate the view left / right while the map is on screen (ignored while typing in a field).
   let bearingTarget = 0; // repeated presses add up even while the previous rotation is still easing
@@ -203,7 +212,7 @@ export async function mountHomeMap(container, { theme, leftPad, rightPad = 0, on
     },
     flyTo(name) {
       if (!name) return map.fitBounds(NYC, { padding: homePad, pitch: 0, bearing: 0, duration: 1600 });
-      map.flyTo({ ...BOROUGHS[name], pitch: 0, bearing: 0, speed: 0.8, curve: 1.4, essential: true });
+      map.flyTo({ ...BOROUGHS[name], pitch: 0, bearing: 0, speed: 0.8, curve: 1.4, essential: !REDUCED });
     },
     setLeftPad(px) { map.setPadding({ left: px, top: 0, right: 0, bottom: 0 }); },
     hideTip() { tip.style.display = "none"; },
