@@ -1,7 +1,7 @@
 // Rebuilds every image the README uses, so its pictures and numbers stay tied to the project's own data.
 //   node docs/readme/build.mjs            (API running on :8000 for the banner; ffmpeg and Chrome installed)
-//   node docs/readme/build.mjs results    one part only: banner | results | strips | icons | shots | videos | poster
-// shots, videos and poster read video/assets and video/out, which are git-ignored: make them first with video/*.mjs.
+//   node docs/readme/build.mjs results    one part only: banner | results | strips | icons | shots | videos
+// shots and videos read video/assets and video/out, which are git-ignored: make them first with video/*.mjs.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -135,31 +135,19 @@ function shots() {
     ffmpeg("-i", join(ROOT, `video/assets/${src}.jpg`), "-vf", `crop=${crop},scale=1600:-2:flags=lanczos`, "-c:v", "libwebp", "-quality", "86", join(OUT, `shot-${name}.webp`));
 }
 
-// ---------- Videos: under 10 MB each (GitHub's free attachment limit), a silent preview loop and a still for reduced motion ----------
+// ---------- Videos for the README's inline players: under 10 MB (GitHub's free attachment limit), written to video/out ----------
+// GitHub plays only videos attached on github.com: drag each file into a comment box and put its URL in the README.
 function videos() {
-  const src = (n) => join(ROOT, "video/out", n);
-  for (const [name, file, rate] of [["promo", "CityOps_Promo_45s_1080p.mp4", "1550k"], ["walkthrough", "CityOps_Walkthrough_112s_1080p.mp4", "570k"]]) {
-    const v = ["-i", src(file), "-vf", "hqdn3d=1.5:1.5:4:4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate, "-passlogfile", join(TMP, name)];
+  const dir = join(ROOT, "video/out");
+  for (const [name, file, rate, cover] of [["promo", "CityOps_Promo_45s_1080p.mp4", "1550k", "17.6"], ["walkthrough", "CityOps_Walkthrough_112s_1080p.mp4", "570k", "3.5"]]) {
+    // Both videos open on black, so frame 0 is swapped for a cover: it is what an idle player shows.
+    const v = ["-i", join(dir, file), "-ss", cover, "-i", join(dir, file), "-filter_complex", "[1:v]trim=end_frame=1,setpts=PTS-STARTPTS[c];[0:v]hqdn3d=1.5:1.5:4:4[m];[m][c]overlay=enable='eq(n,0)'[v]",
+      "-map", "[v]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate, "-passlogfile", join(TMP, name)];
     ffmpeg(...v, "-preset", "medium", "-pass", "1", "-an", "-f", "null", "-");
-    ffmpeg(...v, "-preset", "slow", "-pass", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", join(OUT, name + ".mp4"));
+    ffmpeg(...v, "-map", "0:a", "-preset", "slow", "-pass", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", join(dir, `readme_${name}.mp4`));
   }
-  const cuts = [[15.1, 23.6], [25, 25.9], [30.6, 31.6], [43.7, 45]];
-  const f = cuts.map(([a, b], n) => `[0]trim=${a}:${b},setpts=PTS-STARTPTS[v${n}]`).join(";") + ";" + cuts.map((_, n) => `[v${n}]`).join("") + `concat=n=${cuts.length},fps=12,scale=960:-2:flags=lanczos`;
-  ffmpeg("-i", src("CityOps_Promo_45s_1080p.mp4"), "-filter_complex", f, "-c:v", "libwebp_anim", "-quality", "52", "-compression_level", "6", "-loop", "0", "-an", join(OUT, "promo-preview.webp"));
-  ffmpeg("-ss", "17.6", "-i", src("CityOps_Promo_45s_1080p.mp4"), "-frames:v", "1", "-vf", "scale=1280:-2", "-c:v", "libwebp", "-quality", "82", join(OUT, "promo-still.webp"));
 }
 
-// GitHub serves repository MP4s as downloads, so the poster shows a download arrow, not a play button.
-async function poster() {
-  await render("walkthrough-poster", 1280, 480, `<style>
-    img { position: absolute; left: 520px; top: 54px; width: 900px; border-radius: 12px; outline: 1px solid rgba(255,255,255,.12) }
-    h1 { position: absolute; left: 56px; top: 52px; font-size: 56px; line-height: 1.04; font-weight: 500; letter-spacing: -.045em }
-    .play { position: absolute; left: 56px; bottom: 56px; display: flex; align-items: center; gap: 20px; font-size: 20px; color: #a8a8a4 }
-    .play svg { width: 84px; height: 84px }</style>
-    <img src="${pathToFileURL(join(ROOT, "video/assets/home_dark.jpg")).href}"><h1>Walk through<br>every screen</h1>
-    <div class="play"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="42" fill="#7c3aed"/><path d="M42 26v29M30 44l12 12 12-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>1 min 52 s, 9 MB</div>`);
-}
-
-const parts = { banner, results, strips, icons, shots, videos, poster };
+const parts = { banner, results, strips, icons, shots, videos };
 if (only && !parts[only]) throw new Error(`unknown part "${only}": use ${Object.keys(parts).join(" | ")}`);
 for (const [name, run] of Object.entries(parts)) if (!only || only === name) { await run(); console.log("built", name); }
