@@ -19,15 +19,15 @@
 
 ## Watch
 
-<a href="docs/readme/promo.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/promo-still.webp"><img src="docs/readme/promo-preview.webp" width="100%" alt="Silent preview of the promo: the request map of New York, a dive to street level in Midtown, then the triage and analytics pages."></picture></a>
+<a href="docs/readme/promo.mp4?raw=true"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/promo-still.webp"><img src="docs/readme/promo-preview.webp" width="100%" alt="Silent preview of the promo: the request map of New York, a dive to street level in Midtown, then the triage and analytics pages."></picture></a>
 
-<div align="center"><b><a href="docs/readme/promo.mp4">Play the promo</a></b> (45 s, with sound)</div>
+<div align="center"><b><a href="docs/readme/promo.mp4?raw=true">Download the full promo</a></b> (45 s with sound, 10 MB)</div>
 
 <br>
 
-<a href="docs/readme/walkthrough.mp4"><img src="docs/readme/walkthrough-poster.webp" width="100%" alt="Play the product walkthrough, 1 minute 52 seconds."></a>
+<a href="docs/readme/walkthrough.mp4?raw=true"><img src="docs/readme/walkthrough-poster.webp" width="100%" alt="Download the product walkthrough video, 1 minute 52 seconds."></a>
 
-<div align="center"><b><a href="docs/readme/walkthrough.mp4">Play the walkthrough</a></b> (1 min 52 s)<br>0:06 Home • 0:16 Map • 0:30 Triage • 0:44 Assistant • 1:00 Analytics • 1:16 Data quality • 1:26 Model evaluation</div>
+<div align="center"><b><a href="docs/readme/walkthrough.mp4?raw=true">Download the walkthrough</a></b> (1 min 52 s, 9 MB)<br>0:06 Home • 0:16 Map • 0:30 Triage • 0:44 Assistant • 1:00 Analytics • 1:16 Data quality • 1:26 Model evaluation</div>
 
 <br>
 

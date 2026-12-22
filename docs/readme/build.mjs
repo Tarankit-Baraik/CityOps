@@ -1,7 +1,7 @@
 // Rebuilds every image the README uses, so its pictures and numbers stay tied to the project's own data.
 //   node docs/readme/build.mjs            (API running on :8000 for the banner; ffmpeg and Chrome installed)
-//   node docs/readme/build.mjs results    one part only: banner | results | strips | icons | shots | videos
-// shots and videos read video/assets and video/out, which are git-ignored: make them first with video/*.mjs.
+//   node docs/readme/build.mjs results    one part only: banner | results | strips | icons | shots | videos | poster
+// shots, videos and poster read video/assets and video/out, which are git-ignored: make them first with video/*.mjs.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -135,8 +135,8 @@ function shots() {
     ffmpeg("-i", join(ROOT, `video/assets/${src}.jpg`), "-vf", `crop=${crop},scale=1600:-2:flags=lanczos`, "-c:v", "libwebp", "-quality", "86", join(OUT, `shot-${name}.webp`));
 }
 
-// ---------- Videos: under 10 MB each, plus a silent preview loop, a still for reduced motion and a poster ----------
-async function videos() {
+// ---------- Videos: under 10 MB each (GitHub's free attachment limit), a silent preview loop and a still for reduced motion ----------
+function videos() {
   const src = (n) => join(ROOT, "video/out", n);
   for (const [name, file, rate] of [["promo", "CityOps_Promo_45s_1080p.mp4", "1550k"], ["walkthrough", "CityOps_Walkthrough_112s_1080p.mp4", "570k"]]) {
     const v = ["-i", src(file), "-vf", "hqdn3d=1.5:1.5:4:4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", rate, "-passlogfile", join(TMP, name)];
@@ -147,15 +147,19 @@ async function videos() {
   const f = cuts.map(([a, b], n) => `[0]trim=${a}:${b},setpts=PTS-STARTPTS[v${n}]`).join(";") + ";" + cuts.map((_, n) => `[v${n}]`).join("") + `concat=n=${cuts.length},fps=12,scale=960:-2:flags=lanczos`;
   ffmpeg("-i", src("CityOps_Promo_45s_1080p.mp4"), "-filter_complex", f, "-c:v", "libwebp_anim", "-quality", "52", "-compression_level", "6", "-loop", "0", "-an", join(OUT, "promo-preview.webp"));
   ffmpeg("-ss", "17.6", "-i", src("CityOps_Promo_45s_1080p.mp4"), "-frames:v", "1", "-vf", "scale=1280:-2", "-c:v", "libwebp", "-quality", "82", join(OUT, "promo-still.webp"));
+}
+
+// GitHub serves repository MP4s as downloads, so the poster shows a download arrow, not a play button.
+async function poster() {
   await render("walkthrough-poster", 1280, 480, `<style>
     img { position: absolute; left: 520px; top: 54px; width: 900px; border-radius: 12px; outline: 1px solid rgba(255,255,255,.12) }
     h1 { position: absolute; left: 56px; top: 52px; font-size: 56px; line-height: 1.04; font-weight: 500; letter-spacing: -.045em }
     .play { position: absolute; left: 56px; bottom: 56px; display: flex; align-items: center; gap: 20px; font-size: 20px; color: #a8a8a4 }
     .play svg { width: 84px; height: 84px }</style>
     <img src="${pathToFileURL(join(ROOT, "video/assets/home_dark.jpg")).href}"><h1>Walk through<br>every screen</h1>
-    <div class="play"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="42" fill="#7c3aed"/><path d="M34 27.5v29l24-14.5z" fill="#fff"/></svg>1 min 52 s</div>`);
+    <div class="play"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="42" fill="#7c3aed"/><path d="M42 26v29M30 44l12 12 12-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>1 min 52 s, 9 MB</div>`);
 }
 
-const parts = { banner, results, strips, icons, shots, videos };
+const parts = { banner, results, strips, icons, shots, videos, poster };
 if (only && !parts[only]) throw new Error(`unknown part "${only}": use ${Object.keys(parts).join(" | ")}`);
 for (const [name, run] of Object.entries(parts)) if (!only || only === name) { await run(); console.log("built", name); }
