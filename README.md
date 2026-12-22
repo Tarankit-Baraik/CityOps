@@ -1,79 +1,170 @@
+<img src="docs/readme/banner.webp" width="100%" alt="CityOps AI. Every complaint, routed, ranked and measured. New York drawn as 829 columns, one per square kilometre, each as tall as its number of 311 requests from May to October 2026.">
+
+<div align="center">
+
 # CityOps AI
 
-Offline decision-support system for NYC 311 service requests: routing suggestions, resolution-time and
-SLA-risk estimates, priority tiers, a human-approved triage workflow with an audit log, and workload/hotspot
-analytics — built on 16.8M public NYC Open Data records (`erm2-nwe9`, 2022-01 → 2026-10).
+**Decision support for New York's 311 requests.**<br>It suggests the agency, estimates the deadline risk and flags unusual spikes. A person approves every routing decision.
 
-Not affiliated with the City of New York. 311 is non-emergency: call 911 for emergencies.
+[![CI](https://github.com/Tarankit-Baraik/CityOps/actions/workflows/ci.yml/badge.svg)](https://github.com/Tarankit-Baraik/CityOps/actions/workflows/ci.yml) ![Python 3.12+](https://img.shields.io/badge/python-3.12+-7c3aed?labelColor=242424) ![16.8M requests, 2022 to 2026](https://img.shields.io/badge/requests-16.8M,_2022_to_2026-7c3aed?labelColor=242424) ![LLM key optional](https://img.shields.io/badge/LLM_key-optional-7c3aed?labelColor=242424)
 
-## Data semantics that shape the design
+[Watch](#watch) • [Features](#what-it-does) • [Screens](#screens) • [Results](#results) • [Run it](#run-it) • [Docs](#docs)
 
-Full reference: [docs/data_semantics.md](docs/data_semantics.md).
+</div>
 
-- **No citizen-written text exists.** "Additional Details" (`descriptor_2`) holds coded values, so a text
-  classifier needs synthetic training text and a hand-written test set.
-- **Routing is almost a lookup.** The problem type alone gives 99.5% agency accuracy; the real cases are the shared
-  problems (Encampment: NYPD vs DHS).
-- **Closed is not resolved,** and timestamps are messy: DOB records 87.7% of closures as dates without times
-  (`date_only`), DOT has 8% zero-length and 1.3% negative durations, DSNY 5.9% bulk midnight closures. Every row
-  carries a `duration_quality` flag; models train on `valid` rows only.
-- **A complaint count is not a problem count.** 32.5% of requests repeat a nearby same-type request within 3 days
-  (heat/hot water 57%, noise 48%).
-- **Open tickets are right-censored.** A ticket still open past its SLA is a known breach; one that is younger is
-  unlabelled, not "on time".
+> [!IMPORTANT]
+> An independent project, not affiliated with the City of New York. 311 is for non-emergencies: in an emergency, call 911.
 
-Three kinds of duration are labelled separately everywhere:
+<img src="docs/readme/strip-heat_hot_water.svg" width="100%" alt="">
 
-| Label | Meaning |
-|---|---|
-| Published target | An official agency target, shown only where a comparable one is sourced (none yet) |
-| Historical benchmark | P50/P75/P90 of valid closed durations for the segment, trailing 12 months |
-| Simulated SLA (assumption) | Segment P90 from the training window, used for risk and simulation |
+## Watch
 
-## Results vs baselines (test year 2025)
+**Promo**, 45 s with sound
+
+https://github.com/user-attachments/assets/2e62d6ba-ef40-407f-860c-a2b4e54d375d
+
+**Walkthrough**, 1 min 52 s: 0:06 Home • 0:16 Map • 0:30 Triage • 0:44 Assistant • 1:00 Analytics • 1:16 Data quality • 1:26 Model evaluation
+
+https://github.com/user-attachments/assets/054a2eec-13b9-4439-82ba-53328166796b
+
+<img src="docs/readme/strip-noise.svg" width="100%" alt="">
+
+## The problem
+
+311 data looks ready to model. It isn't.
+
+<table>
+<tr>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/closed.svg" width="26" align="absmiddle" alt="">&nbsp; Closed isn't resolved</h3>
+The Department of Buildings records 87.7% of its closures as a date with no time. Every row gets a quality flag, and models train on valid rows only.
+<br><br></td>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/duplicate.svg" width="26" align="absmiddle" alt="">&nbsp; Complaints aren't problems</h3>
+32.5% of requests repeat a nearby one of the same type within 3 days. Hotspots remove these repeats before they count.
+<br><br></td>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/text.svg" width="26" align="absmiddle" alt="">&nbsp; There is no complaint text</h3>
+NYC publishes only coded values. The text classifier learns from synthetic complaints and is tested on 186 written by hand.
+<br><br></td>
+</tr>
+</table>
+
+## What it does
+
+<table>
+<tr>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/route.svg" width="26" align="absmiddle" alt="">&nbsp; Suggests the agency</h3>
+From the problem type and 12 months of history. Unclear cases are marked for a person.
+<br><br></td>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/risk.svg" width="26" align="absmiddle" alt="">&nbsp; Estimates the risk</h3>
+Typical resolution time and the chance of missing a simulated deadline, using only what is known at intake.
+<br><br></td>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/triage.svg" width="26" align="absmiddle" alt="">&nbsp; Ranks the queue</h3>
+P1 for hazards, P2 for high risk or a recent hotspot, P3 for the rest. Each ticket shows why.
+<br><br></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/approve.svg" width="26" align="absmiddle" alt="">&nbsp; Leaves you in charge</h3>
+Nothing is routed until a person approves it. Every move goes to an append-only audit log.
+<br><br></td>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/hotspot.svg" width="26" align="absmiddle" alt="">&nbsp; Spots the unusual</h3>
+Weekly spikes by community board and category, measured against that area's own past.
+<br><br></td>
+<td width="33%" align="center" valign="top"><br>
+<h3><img src="docs/readme/icons/assistant.svg" width="26" align="absmiddle" alt="">&nbsp; Answers with sources</h3>
+Data questions run fixed, tested queries. Policy answers cite the page of the Mayor's Management Report.
+<br><br></td>
+</tr>
+</table>
+
+<img src="docs/readme/strip-water_sewer.svg" width="100%" alt="">
+
+## Screens
+
+| Triage queue | Report search |
+|:---:|:---:|
+| <img src="docs/readme/shot-triage.webp" alt="Triage queue sorted by priority tier and breach risk, with one ticket open: suggested agency, reasons, approval form and audit log."> | <img src="docs/readme/shot-assistant.webp" alt="A question about the pothole repair target, answered with numbered quotes that link to report pages."> |
+| **Analytics** | **Data quality** |
+| <img src="docs/readme/shot-analytics.webp" alt="Weekly requests by category as a line chart, requests by borough and agency resolution times."> | <img src="docs/readme/shot-quality.webp" alt="Stacked bars showing how much of each agency's duration data is valid, open, date only or otherwise unusable."> |
+
+## Results
+
+Each score below comes from data the model never trained on, next to the simple baseline it has to beat. Where the baseline wins, the chart says so.
+
+<img src="docs/readme/results.webp" width="100%" alt="CityOps against baselines. Deadline-breach risk AUC 0.71 against 0.49. Spikes caught 0.75 against 0.69. Right problem type in the top 3, 0.76 against 0.66. Question to query: Gemini router 0.77, keyword rules 0.81. Simulated missed deadlines with 5% less capacity: tiers 31.3%, earliest deadline 36.8%, arrival order 38.6%. At normal capacity: tiers 18.8%, earliest deadline 17.7%, arrival order 21.0%.">
+
+<details>
+<summary><b>All the numbers</b></summary>
+
+<br>
 
 | Component | Model | Baseline |
 |---|---|---|
-| Duration P50, MAE on log1p(hours) | **0.750** | 0.784 (segment median) |
-| SLA risk, AUC / Brier | **0.706 / 0.1072** | 0.487 / 0.1092 (segment rate) |
-| Hotspots, recall at 1% false alarms (spike 8×√mean) | **0.75** | 0.69 (trailing z-score) |
-| Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline-first |
-| Text classifier, 186 hand-written complaints: macro-F1 / accuracy / top-3 / agency | **0.41 / 0.51 / 0.76 / 0.61** (template + Gemini text) | 0.36 / 0.41 / 0.66 / 0.55 (template text only) |
-| Text classifier, 117 LLM-written complaints (untrusted: same style as training text) | 0.82 / 0.80 / 0.93 / 0.89 | — |
-| Assistant router, tool + arguments correct (50 golden questions) | 0.85 Gemini (re-run 4 Dec 2026, stable prompt) | 1.00 keyword rules (in-sample: written with the questions) |
-| Assistant router, 32 questions added 4 Dec 2026 (held-out for the rules) | 0.77 Gemini (drops borough and date arguments) | **0.81** keyword rules; refused 5/6 out-of-scope |
-| Report search (RAG), right page in top 1 / 3 / 5 (44 owner questions, tuned on) | **0.55 / 0.70 / 0.75** hybrid, off-topic refused 10/10 | 0.41 / 0.59 / 0.66 TF-IDF only, refused 5/10 |
-| Report search, held-out 170 questions: top 1 / 3 / 5; report figures shown (extractive / Gemini) | **0.73 / 0.90 / 0.91**; facts 0.57 / **0.72**; Gemini refuses 11/17 unanswerable | — (never tuned on) |
+| Agency from problem type, accuracy | 0.995 lookup (almost solved by the problem type alone) | |
+| Typical duration, MAE on log1p(hours) | **0.750** | 0.784 segment median |
+| Deadline-breach risk, AUC / Brier | **0.706 / 0.1072** | 0.487 / 0.1092 segment rate |
+| Hotspots, recall at 1% false alarms (spike of 8×√mean) | **0.75** | 0.69 trailing z-score |
+| Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline first |
+| Queue simulation, breaches at normal capacity | 18.8% tiered | 21.0% FIFO, **17.7%** deadline first |
+| Text classifier, 186 hand-written complaints: macro-F1 / accuracy / top 3 / agency | **0.41 / 0.51 / 0.76 / 0.61** template + Gemini text | 0.36 / 0.41 / 0.66 / 0.55 template text only |
+| Text classifier, 117 LLM-written complaints (untrusted: same style as the training text) | 0.82 / 0.80 / 0.93 / 0.89 | |
+| Assistant router, tool and arguments correct, 50 original questions | 0.85 Gemini | **1.00** keyword rules (in-sample: written with the questions) |
+| Assistant router, 32 questions added later | 0.77 Gemini | **0.81** keyword rules, which refused 5 of 6 out-of-scope questions |
+| Report search, right page in top 1 / 3 / 5, 44 answerable questions (tuned on) | **0.55 / 0.70 / 0.75** hybrid, refused 10 of 10 off-topic | 0.41 / 0.59 / 0.66 TF-IDF only, refused 5 of 10 |
+| Report search, 170 held-out questions, top 1 / 3 / 5 | 0.73 / 0.90 / 0.91 | |
+| Report search, held-out: report figures shown | 0.57 quotes, **0.72** Gemini, which refuses 11 of 17 unanswerable | |
 
-The duration gain is small. At nominal capacity a simple deadline rule beats the tiered queue (17.7% vs 18.8%).
-Details, per-borough errors and caveats: [docs/model_cards.md](docs/model_cards.md) and
-[first_master_cityops_plan.md §13.1](first_master_cityops_plan.md).
+The test year is 2025 for duration, risk and routing. The duration gain is small. Per-borough errors and caveats are in the [model cards](docs/model_cards.md); raw outputs are in [`reports/`](reports).
 
-## Run with Docker
+</details>
 
-Requires Docker Desktop. Copy `.env.example` to `.env` (optional keys), then:
+<img src="docs/readme/strip-snow_ice.svg" width="100%" alt="">
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["NYC Open Data<br/>16.8M requests"] --> B["Monthly Parquet<br/>counts reconciled"] --> C[("DuckDB<br/>quality flags")]
+  C --> D["Features known<br/>at intake"] --> E["Duration, risk<br/>and hotspot models"] --> G["FastAPI"]
+  C --> F["Fixed, tested<br/>metric queries"] --> G
+  R["Mayor's Management<br/>Report"] --> S["Search with<br/>page citations"] --> G
+  G --> W["Web app"] --> P{"A person<br/>approves"} --> L[("Audit log")]
+  classDef key fill:#7c3aed,stroke:#a78bfa,color:#ffffff
+  class P,L key
+```
+
+| Layer | Built with | Role |
+|---|---|---|
+| **Data** | <img src="https://cdn.simpleicons.org/duckdb/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;DuckDB<br><img src="https://cdn.simpleicons.org/apacheparquet/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;Parquet | Pinned snapshots, de-duplication, duration flags and point-in-time features |
+| **Models** | <img src="https://cdn.simpleicons.org/scikitlearn/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;scikit&#8209;learn<br><img src="https://cdn.simpleicons.org/pandas/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;pandas | Gradient boosting for duration and risk, EWMA for hotspots, TF-IDF for text |
+| **Search** | <img src="https://cdn.simpleicons.org/onnx/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;ONNX | Local `bge-small` embeddings with TF-IDF; refuses when no passage scores 0.50 |
+| **Service** | <img src="https://cdn.simpleicons.org/fastapi/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;FastAPI<br><img src="https://cdn.simpleicons.org/sqlite/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;SQLite | API, ticket workflow and audit log |
+| **Web** | <img src="https://cdn.simpleicons.org/javascript/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;JavaScript<br><img src="https://cdn.simpleicons.org/maplibre/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;MapLibre | Plain JavaScript with no build step, 3-D map |
+| **Optional LLM** | <img src="https://cdn.simpleicons.org/googlegemini/8B5CF6" width="20" align="absmiddle" alt="">&nbsp;Gemini | Routes questions and rewrites prose; answers with a number not found in the source are rejected |
+
+## Run it
+
+You need Docker Desktop. No API keys are required. This loads three months of data:
 
 ```powershell
 docker compose build
-```
-
-```powershell
 docker compose run --rm api python -m cityops.ingest backfill --start 2025-01 --end 2025-03
-```
-
-```powershell
 docker compose run --rm api sh -c "python -m cityops.silver && python -m cityops.features && python -m cityops.anomaly"
-```
-
-```powershell
 docker compose up
 ```
 
-Web frontend: http://127.0.0.1:8000/ · API docs: http://127.0.0.1:8000/docs. Stop `docker compose up` before re-running the
-pipeline: DuckDB allows one writer per file. The full 2022+ evaluation needs `--start 2022-01 --end 2026-10`
-and then the commands in the next section.
+Open http://127.0.0.1:8000 for the app, or http://127.0.0.1:8000/docs for the API. Stop the app before you re-run a pipeline step, because DuckDB allows one writer per file.
 
-## Run locally (Windows PowerShell)
+<details>
+<summary><b>Run without Docker, with the full 2022+ data and models</b></summary>
+
+<br>
 
 ```powershell
 python -m venv .venv
@@ -91,103 +182,114 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn cityops.api:app
 ```
 
-Open http://127.0.0.1:8000/ for the web frontend (home map, triage queue, assistant, analytics, data quality, model
-evaluation). The map's base tiles come from OpenFreeMap, so the map needs internet; every other page works offline.
+The download takes about an hour. It needs about 0.6 GB for raw Parquet and 1.5 GB for DuckDB. The map loads its tiles from the internet; every other page works offline.
 
-Step-by-step guide to running, adding evaluation questions and complaints, retraining and reading the scores:
-[docs/GUIDE.md](docs/GUIDE.md).
+</details>
 
-With a Gemini key in `.env`, add LLM-generated training text and retrain:
+<details>
+<summary><b>Optional keys: faster downloads and Gemini</b></summary>
+
+<br>
+
+Copy `.env.example` to `.env`, fill in the keys you have and delete the lines you don't use.
+
+- `SOCRATA_APP_TOKEN` raises the NYC Open Data rate limit.
+- `GEMINI_API_KEY` turns on the Gemini modes. On the free tier Google may use what you send, so only public fields, synthetic prompts and the questions you type go to it. Don't type personal data.
+
+With a Gemini key you can add LLM-written training text and retrain:
 
 ```powershell
 .venv\Scripts\python -m cityops.textclf generate --source gemini --per-class 100
 .venv\Scripts\python -m cityops.textclf train --sources template,gemini
 ```
 
-- `SOCRATA_APP_TOKEN` raises Socrata rate limits; without it the 2022+ pull takes about an hour (run month ranges
-  in parallel).
-- Disk: ~0.6 GB raw Parquet + ~1.5 GB DuckDB.
-- Gemini free tier: Google may use what you send, so only public fields and synthetic prompts go to it.
+</details>
 
-## Policy documents (RAG)
+<details>
+<summary><b>Search the Mayor's Management Report</b></summary>
 
-nyc.gov blocks automated downloads, so download the Fiscal 2026 Mayor's Management Report in a browser
-(https://www.nyc.gov/assets/operations/downloads/pdf/mmr2026/2026_mmr.pdf) into `data/rag/`, then:
+<br>
+
+nyc.gov blocks scripted downloads. Save the [Fiscal 2026 report](https://www.nyc.gov/assets/operations/downloads/pdf/mmr2026/2026_mmr.pdf) from a browser into `data/rag/`, then build the index and ask:
 
 ```powershell
 .venv\Scripts\python -m cityops.rag index
-```
-
-The first index downloads the embedding model (`BAAI/bge-small-en-v1.5`, ONNX, ~65 MB) from Hugging Face into
-`data/models/embed`; after that, search runs offline (Docker reuses it through the `data/` mount).
-
-```powershell
 .venv\Scripts\python -m cityops.rag ask "What share of potholes were repaired within 15 days?"
-```
-
-Evaluate retrieval on `evals/rag_questions.jsonl`; `rag pages "phrase" ...` finds the page numbers for new questions:
-
-```powershell
 .venv\Scripts\python -m cityops.rag eval
 ```
 
-## Static demo
+The first index downloads the embedding model (`BAAI/bge-small-en-v1.5`, about 65 MB) into `data/models/embed`. After that, search runs offline.
 
-A frozen-snapshot demo page (no backend) lives in `demo/`. Rebuild its data and preview it locally:
+</details>
 
-```powershell
-.venv\Scripts\python -m cityops.export_demo
-```
+<details>
+<summary><b>Tests and the static demo</b></summary>
 
-```powershell
-.venv\Scripts\python -m http.server 8600 --bind 127.0.0.1 --directory demo
-```
+<br>
 
-Open http://127.0.0.1:8600. The project is offline only: the page is viewed locally and not published.
-
-## Layout
-
-| Path | Purpose |
-|---|---|
-| `src/cityops/ingest.py` | Socrata monthly backfill + `:updated_at` incremental, manifests, count reconciliation, schema-drift abort |
-| `src/cityops/silver.py` | Dedupe, null normalization, UTC durations, `duration_quality` flags, taxonomy join |
-| `src/cityops/taxonomy.csv` | (agency, problem) → canonical category |
-| `src/cityops/metrics.py` | Metric layer: allow-listed, parameterized analytics; routing baseline; benchmarks |
-| `src/cityops/baselines.py` | Routing and duration baselines on a chronological split |
-| `src/cityops/features.py` | Point-in-time intake features (30-day backlog, 7-day volume) |
-| `src/cityops/duration.py` | P50 duration + SLA-risk models, paired evaluation against the baseline |
-| `src/cityops/priority.py` | P1/P2/P3 tiers with reasons (hazard list, SLA risk, recent hotspot) |
-| `src/cityops/workflow.py` | Ticket state machine + append-only audit log (SQLite) |
-| `src/cityops/anomaly.py` | Duplicates, weekly EWMA hotspots, spike-injection evaluation |
-| `src/cityops/sim.py` | Replay simulator: FIFO vs tiered vs earliest-deadline-first |
-| `src/cityops/assistant.py` | Assistant: question → one allow-listed metric function (keyword or Gemini router) |
-| `src/cityops/summary.py` | Weekly briefing: SQL facts, template or Gemini prose with a number check |
-| `src/cityops/export_demo.py` | Aggregate-only JSON for the static demo |
-| `demo/` | Static demo page (`index.html` + `data.json`) |
-| `src/cityops/rag.py` | Cited retrieval over the Mayor's Management Report PDF (local embeddings + TF-IDF, refusal floor) |
-| `src/cityops/llm.py` | Gemini (AI Studio free tier) client: JSON output, retries, disk cache |
-| `src/cityops/textclf.py` | Synthetic complaint text (templates / Gemini) and TF-IDF + LR classifier |
-| `src/cityops/api.py` | FastAPI service |
-| `web/` | Web frontend (no build step, served by the API at `/`): NYC grid map home, triage, assistant, analytics, data quality, model evaluation |
-| `evals/run_extra.py` | Extra scoring: original vs added questions, LLM-written complaints, retraining variants, duration error per agency |
-| `evals/` | Test sets with their provenance; `handwritten_complaints.csv` is person-written and never sent to an LLM (see `evals/README.md`) |
-| `reports/` | Evaluation outputs from the pinned snapshot |
-| `docs/model_cards.md` | What each model does, its numbers and its limits |
-| `docs/data_semantics.md` | What every figure means: status values, duration flags, field eligibility |
-| `tests/` | Fixture-based tests (no network) |
-
-Design decisions, threat model, leakage policy and the full phase plan live in
-[first_master_cityops_plan.md](first_master_cityops_plan.md).
-
-## Tests
+The tests use fixtures and need no network:
 
 ```powershell
 .venv\Scripts\python -m pytest -q
 ```
 
-## Limitations
+`demo/` is a frozen snapshot that needs no backend. Rebuild its data, then open http://127.0.0.1:8600:
 
-No connection to NYC systems, no user accounts (audit-log names are entered by hand), simulated
-SLAs, simulation results are not real-world outcomes, and the P1 hazard list is a proposal pending review.
+```powershell
+.venv\Scripts\python -m cityops.export_demo
+.venv\Scripts\python -m http.server 8600 --bind 127.0.0.1 --directory demo
+```
 
-Data: NYC Open Data, 311 Service Requests from 2020 to Present. Use is subject to NYC Open Data terms of use.
+</details>
+
+<img src="docs/readme/strip-trees.svg" width="100%" alt="">
+
+## Docs
+
+| Read | For |
+|---|---|
+| [Guide](docs/GUIDE.md) | Every page of the app, adding evaluation questions, retraining and reading the scores |
+| [Data semantics](docs/data_semantics.md) | What each figure means, duration flags and which fields a model may use |
+| [Model cards](docs/model_cards.md) | What each model does, its numbers and its limits |
+| [Evaluation sets](evals/README.md) | Where each test set came from |
+| [Project plan](first_master_cityops_plan.md) | Design decisions, threat model and leakage policy |
+
+<details>
+<summary><b>Repository map</b></summary>
+
+<br>
+
+| Path | Purpose |
+|---|---|
+| `src/cityops/ingest.py` | Monthly backfill and incremental pulls, manifests, count reconciliation, stops on schema drift |
+| `src/cityops/silver.py`, `taxonomy.csv` | De-duplication, UTC durations, `duration_quality` flags, category mapping |
+| `src/cityops/features.py` | Point-in-time features: 30-day backlog, 7-day volume |
+| `src/cityops/metrics.py` | The allow-listed, parameterized queries behind every figure |
+| `src/cityops/baselines.py`, `duration.py` | Routing and duration baselines; duration and risk models |
+| `src/cityops/anomaly.py` | Duplicates, weekly EWMA hotspots, spike-injection test |
+| `src/cityops/priority.py`, `workflow.py` | P1/P2/P3 tiers with reasons; ticket states and audit log (SQLite) |
+| `src/cityops/sim.py` | Queue replay: arrival order, tiers, earliest deadline |
+| `src/cityops/assistant.py`, `summary.py` | Question to one metric function; weekly briefing with a number check |
+| `src/cityops/rag.py`, `llm.py` | Cited report search; Gemini client with retries and a disk cache |
+| `src/cityops/textclf.py` | Synthetic complaint text and the text classifier |
+| `src/cityops/api.py`, `web/` | FastAPI service and the web app it serves |
+| `src/cityops/export_demo.py`, `demo/` | Static demo |
+| `evals/`, `reports/`, `tests/` | Test sets, evaluation outputs, unit tests |
+| `video/`, `docs/readme/` | Source of the videos and of this page's images |
+
+</details>
+
+## Limits
+
+- It has no connection to NYC systems and no user accounts. Names in the audit log are typed by hand.
+- Deadlines are simulated: the 90th percentile of past durations for that kind of request, not an official target.
+- Simulation results are not real-world outcomes.
+- More complaints can mean more reporting, not more problems.
+
+<br>
+
+<img src="docs/readme/strip-parking.svg" width="100%" alt="">
+
+<div align="center">
+<sub>The strips on this page are data: 58 months of requests, January 2022 to October 2026, stronger colour for more. In order: heat and hot water, noise, water and sewer, snow and ice, trees, parking.<br>Data: <a href="https://data.cityofnewyork.us/d/erm2-nwe9">NYC Open Data, 311 Service Requests</a>, under its terms of use. Map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap.</sub>
+</div>

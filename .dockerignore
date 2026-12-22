@@ -12,3 +12,5 @@ tests/
 *.egg-info/
 *.md
 !README.md
+docs/
+video/
