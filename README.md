@@ -6,9 +6,8 @@
 
 **Decision support for New York's 311 requests.**<br>It suggests the agency, estimates the deadline risk and flags unusual spikes. A person approves every routing decision.
 
-[![CI](https://github.com/Tarankit-Baraik/CityOps/actions/workflows/ci.yml/badge.svg)](https://github.com/Tarankit-Baraik/CityOps/actions/workflows/ci.yml) ![Python 3.12+](https://img.shields.io/badge/python-3.12+-7c3aed?labelColor=242424) ![16.8M requests, 2022 to 2026](https://img.shields.io/badge/requests-16.8M,_2022_to_2026-7c3aed?labelColor=242424) ![LLM key optional](https://img.shields.io/badge/LLM_key-optional-7c3aed?labelColor=242424)
 
-[Watch](#watch) • [Features](#what-it-does) • [Screens](#screens) • [Results](#results) • [Run it](#run-it) • [Docs](#docs)
+[Watch](#watch)   •   [Features](#what-it-does)   •   [Screens](#screens)   •   [Results](#results)   •   [Run it](#run-it)   •   [Docs](#docs)
 
 </div>
 
@@ -19,11 +18,13 @@
 
 ## Watch
 
-**Promo**, 45 s with sound
+**Promo Video**
 
 https://github.com/user-attachments/assets/2e62d6ba-ef40-407f-860c-a2b4e54d375d
 
-**Walkthrough**, 1 min 52 s: 0:06 Home • 0:16 Map • 0:30 Triage • 0:44 Assistant • 1:00 Analytics • 1:16 Data quality • 1:26 Model evaluation
+**Walkthrough Video**
+
+Timeline: 0:06 Home • 0:16 Map • 0:30 Triage • 0:44 Assistant • 1:00 Analytics • 1:16 Data quality • 1:26 Model evaluation
 
 https://github.com/user-attachments/assets/054a2eec-13b9-4439-82ba-53328166796b
 
