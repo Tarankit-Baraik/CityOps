@@ -292,5 +292,5 @@ The tests use fixtures and need no network:
 <img src="docs/readme/strip-parking.svg" width="100%" alt="">
 
 <div align="center">
-<sub>The strips on this page are data: 58 months of requests, January 2022 to October 2026, stronger colour for more. In order: heat and hot water, noise, water and sewer, snow and ice, trees, parking.<br>Data: <a href="https://data.cityofnewyork.us/d/erm2-nwe9">NYC Open Data, 311 Service Requests</a>, under its terms of use. Map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap.</sub>
+<sub>The strips on this page are data: 58 months of requests, January 2022 to October 2026, stronger colour for more. In order: heat and hot water, noise, water and sewer, snow and ice, trees, parking.<br>Data: <a href="https://data.cityofnewyork.us/d/erm2-nwe9">NYC Open Data, 311 Service Requests</a>, under its terms of use. Map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap.<br>Code: <a href="LICENSE">Apache-2.0</a>. The data, map, fonts and model weights keep their own terms.</sub>
 </div>
