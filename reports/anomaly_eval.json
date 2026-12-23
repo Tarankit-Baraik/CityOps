@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T21:38:15+00:00",
+  "generated_at": "2026-12-23T22:17:38+00:00",
   "snapshot": {
     "snapshot_id": "3b62c4555c3e",
     "rows": 16846374,
@@ -10,14 +10,14 @@
     "raw_files": 58,
     "raw_rows": 16846374
   },
-  "duplicate_share": 0.3251,
+  "duplicate_share": 0.3258,
   "spike_injection": {
     "injected": 1530,
     "far": 0.01,
     "spike_size": "k x max(sqrt(expected), 1)",
     "threshold": {
       "z_ewma": 4.115,
-      "z_simple": 5.125
+      "z_simple": 5.124
     },
     "recall": {
       "k=4": {
@@ -36,8 +36,8 @@
   },
   "alerts_since_test_start": 1315,
   "alert_rate_by_borough": {
-    "BRONX": 0.00721,
-    "BROOKLYN": 0.00927,
+    "BRONX": 0.00724,
+    "BROOKLYN": 0.00925,
     "MANHATTAN": 0.00801,
     "QUEENS": 0.00747,
     "STATEN ISLAND": 0.00775

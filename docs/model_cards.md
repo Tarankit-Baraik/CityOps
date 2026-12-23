@@ -5,11 +5,14 @@ pulled 27 Nov 2026). Split: train 2022–2023, validate 2024, test 2025. Predict
 creation; post-intake fields (`closed_date`, `status`, resolution fields, `:updated_at`) are banned from features
 and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
 
-## routing-majority-v1 (agency suggestion)
+## routing-majority-v2 (agency suggestion)
 
-- **Does:** suggests an agency from the problem type: historical agency shares in the 12 months before the ticket.
-- **Input:** `complaint_type` only.
-- **Result (2025):** accuracy 0.9948, macro-F1 0.921, top-3 0.9991 on 3,655,759 requests.
+- **Does:** suggests an agency from the problem type and its detail: historical agency shares in the 12 months before
+  the ticket. A detail with fewer than 30 earlier requests falls back to the whole problem type.
+- **Input:** `complaint_type` and `descriptor`.
+- **Result (2025):** accuracy 0.9951, macro-F1 0.921, top-3 0.9991 on 3,655,759 requests.
+- **Changed in v2 (24 Dec 2026):** each problem name has one spelling. In v1, capital letters gave away the agency for
+  elevator and plumbing requests, which HPD and DOB share; v2 separates them by the detail.
 - **Fails on:** problem types that two agencies share. The largest error is Encampment: DHS tickets predicted as NYPD (14,278).
   Below a 0.8 share the ticket is marked "needs human triage".
 - **Use:** a suggestion only; a dispatcher approves or rejects it, and the audit log records that decision.
@@ -22,16 +25,19 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
   30-day-capped backlog for the agency and borough, and 7-day volume for the problem type and community board. Backlog and volume use only earlier events.
 - **Training:** fit on 2022–2023, checked on 2024, refit on 2022–2024, tested once on 2025 (1M-row deterministic
   hash sample per window). The baseline is refit the same way.
-- **Result (2025):** P50 MAE (log1p h) 0.750 vs baseline 0.784; median abs. error 4.22 h vs 4.54 h.
-  SLA risk Brier 0.1072 vs 0.1092, AUC 0.706 vs 0.487, ECE 0.024.
+- **Result (2025):** P50 MAE (log1p h) 0.748 vs baseline 0.784; median abs. error 4.22 h vs 4.54 h.
+  SLA risk Brier 0.1072 vs 0.1092, AUC 0.706 vs 0.483, ECE 0.024.
 - **Censoring:** duration targets use valid closed requests only. For SLA risk, a ticket still open after its SLA
   counts as a breach; open tickets younger than their SLA are dropped.
+- **Label timing:** 1.8% of training closures happened after the training cutoff. Without them the model still beats its
+  baseline by about the same margin (Brier 0.1087 vs 0.1120); see [leakage review](leakage_review.md).
 - **Not covered:** DOB (closure dates have no time, flagged `date_only`), `zero`/`negative`/`midnight_bulk` rows.
-- **Disparities:** P50 error is highest in the Bronx (0.857) and lowest in Brooklyn (0.688); SLA-risk Brier is worst
-  in Staten Island (0.139).
-- **Drift:** the segment P90 covered only 86.9% of 2025 closures (target 90%); closures got slower. Retrain monthly.
+- **Disparities:** P50 error is highest in the Bronx (0.851) and lowest in Brooklyn (0.686); SLA-risk Brier is worst
+  in Staten Island (0.140).
+- **Drift:** the segment P90 covered only 86.9% of 2025 closures (target 90%); closures got slower. In the first
+  half of 2026 breach-risk AUC fell to 0.669. Retrain monthly.
 - **Per agency (2025, `reports/duration_by_agency.json`):** the model beats the baseline for HPD, DSNY, DOT, DEP, DPR,
-  DOHMH and DHS. For NYPD it ties the baseline (0.563 vs 0.558), and an NYPD-only model is no better (0.565), so
+  DOHMH and DHS. For NYPD it ties the baseline (0.561 vs 0.558), and an NYPD-only model is no better (0.578), so
   NYPD has no separate segment.
 
 ## textclf-tfidf-lr-v1 (complaint text to problem type)
@@ -43,6 +49,9 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
   agency accuracy 0.613, ECE 0.120. 30.1% of texts clear the 0.5 confidence threshold, and 76.8% of those are right;
   the rest go to human triage. Training on template text only scores 0.357. Same-source holdout accuracy (0.98) is
   inflated and must not be quoted.
+- **Rebuilding:** the shipped model and its class list predate the one-spelling rule (24 Dec 2026). A class list built
+  now gives heat and housing types more location names; trained on it, with the same Gemini rows, macro-F1 is 0.427
+  (template text only: 0.346). The shipped model stays, because choosing between them on the test set would be tuning.
 - **Limits:** 7 classes have no test rows (including `WATER LEAK`, indoor leaks), and noise types have 1–4 rows each, so those boundaries are thinly
   measured. Most errors land outside the right boundary group rather than on its other side. Cross-generator checks (still
   synthetic): trained on templates and tested on Gemini text, macro-F1 0.550 and agency accuracy 0.685; trained on
@@ -73,8 +82,9 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
 
 ## Priority tiers (rule, not a model)
 
-- P1 = hazard problem type (`config.HAZARD_TYPES`, 11 types reviewed 28 Nov 2026 against 2025 descriptors), P2 = SLA
+- P1 = hazard problem type (`config.HAZARD_TYPES`, 11 types reviewed 28 Nov 2026 against 2025 descriptors, any
+  letter case), P2 = SLA
   risk ≥ 0.25 or a recent hotspot, P3 = rest. In a replay of March 2025, tiered ordering cut breaches from 38.6% (FIFO)
-  to 31.3% when capacity was 5% short, but a simple earliest-deadline rule did better at nominal capacity (17.7% vs
+  to 31.8% when capacity was 5% short, but a simple earliest-deadline rule did better at nominal capacity (17.7% vs
   18.8%).
   Simulation only; see `reports/sim_eval.json` for assumptions.

@@ -1,6 +1,7 @@
 """Build the silver table in DuckDB from immutable raw Parquet.
 
-Latest :updated_at per unique_key wins; missing markers become NULL; timestamps get a UTC copy
+Latest :updated_at per unique_key wins; missing markers become NULL; problem names get one
+spelling; timestamps get a UTC copy
 (DST-safe durations); every row gets a duration_quality flag. Full rebuild = idempotent.
 Usage: python -m cityops.silver
 """
@@ -56,9 +57,14 @@ typed AS (
 precision AS (
     SELECT agency, avg((CAST(closed_local AS TIME) = TIME '00:00:00')::INT) >= 0.5 AS date_only_agency
     FROM typed WHERE closed_local IS NOT NULL GROUP BY agency
-)
+),
+-- One spelling per problem name: HPD switched from HEAT/HOT WATER to Heat/Hot Water in December 2026. HPD details
+-- changed too and go back to capitals; other agencies keep theirs, which the saved duration model knows.
+-- Matched on the name alone, never the agency: the agency is what routing predicts.
+names AS (SELECT DISTINCT complaint_type AS name FROM taxonomy)
 SELECT
-    t.*,
+    t.* REPLACE (coalesce(n.name, t.complaint_type) AS complaint_type,
+                 CASE WHEN t.agency = 'HPD' THEN upper(t.descriptor) ELSE t.descriptor END AS descriptor),
     coalesce(x.category, 'other') AS category,
     date_diff('second', created_utc, closed_utc) / 3600.0 AS duration_hours,
     CASE
@@ -73,6 +79,7 @@ SELECT
     CAST(created_local AS TIME) = TIME '00:00:00' AS created_midnight
 FROM typed t
 LEFT JOIN precision p USING (agency)
+LEFT JOIN names n ON upper(n.name) = upper(t.complaint_type)
 LEFT JOIN taxonomy x ON x.agency = t.agency AND upper(x.complaint_type) = upper(t.complaint_type);
 """
 

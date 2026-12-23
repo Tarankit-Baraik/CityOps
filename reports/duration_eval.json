@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T21:37:45+00:00",
+  "generated_at": "2026-12-23T22:21:45+00:00",
   "model": "duration-hgb-v1",
   "snapshot": {
     "snapshot_id": "3b62c4555c3e",
@@ -48,42 +48,42 @@
     "p50": {
       "n": 933600,
       "mae_log1p_hours": {
-        "model": 0.7397,
+        "model": 0.7404,
         "baseline": 0.7906
       },
       "median_abs_error_hours": {
-        "model": 4.91,
+        "model": 4.98,
         "baseline": 5.71
       },
       "model_mae_by_borough": {
-        "BRONX": 0.7845,
-        "STATEN ISLAND": 0.7661,
-        "MANHATTAN": 0.6966,
-        "BROOKLYN": 0.7003,
-        "QUEENS": 0.7807
+        "QUEENS": 0.7813,
+        "BRONX": 0.7855,
+        "BROOKLYN": 0.6998,
+        "MANHATTAN": 0.6988,
+        "STATEN ISLAND": 0.7651
       }
     },
     "sla_risk": {
       "n": 950349,
       "positive_rate": 0.1334,
       "brier": {
-        "model": 0.109,
-        "baseline": 0.1131
+        "model": 0.1087,
+        "baseline": 0.1132
       },
       "auc": {
-        "model": 0.6854,
-        "baseline": 0.5209
+        "model": 0.6874,
+        "baseline": 0.5074
       },
       "ece": {
-        "model": 0.0286,
-        "baseline": 0.027
+        "model": 0.0294,
+        "baseline": 0.0266
       },
       "model_brier_by_borough": {
-        "BRONX": 0.0846,
-        "STATEN ISLAND": 0.1095,
-        "MANHATTAN": 0.111,
-        "BROOKLYN": 0.1124,
-        "QUEENS": 0.1246
+        "QUEENS": 0.1247,
+        "BRONX": 0.0839,
+        "BROOKLYN": 0.1121,
+        "MANHATTAN": 0.1105,
+        "STATEN ISLAND": 0.1102
       }
     }
   },
@@ -91,7 +91,7 @@
     "p50": {
       "n": 939072,
       "mae_log1p_hours": {
-        "model": 0.7495,
+        "model": 0.748,
         "baseline": 0.7839
       },
       "median_abs_error_hours": {
@@ -99,11 +99,11 @@
         "baseline": 4.54
       },
       "model_mae_by_borough": {
-        "STATEN ISLAND": 0.7779,
         "MANHATTAN": 0.7287,
-        "BRONX": 0.8572,
-        "BROOKLYN": 0.6875,
-        "QUEENS": 0.7327
+        "QUEENS": 0.7343,
+        "BRONX": 0.8508,
+        "BROOKLYN": 0.6864,
+        "STATEN ISLAND": 0.7744
       }
     },
     "sla_risk": {
@@ -114,19 +114,19 @@
         "baseline": 0.1092
       },
       "auc": {
-        "model": 0.7064,
-        "baseline": 0.4872
+        "model": 0.706,
+        "baseline": 0.4825
       },
       "ece": {
-        "model": 0.0237,
-        "baseline": 0.0249
+        "model": 0.0238,
+        "baseline": 0.0246
       },
       "model_brier_by_borough": {
-        "STATEN ISLAND": 0.1392,
-        "MANHATTAN": 0.1194,
-        "BRONX": 0.1025,
-        "BROOKLYN": 0.1067,
-        "QUEENS": 0.0972
+        "MANHATTAN": 0.1192,
+        "QUEENS": 0.0975,
+        "BRONX": 0.102,
+        "BROOKLYN": 0.1069,
+        "STATEN ISLAND": 0.1404
       }
     }
   }

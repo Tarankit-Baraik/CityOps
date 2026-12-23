@@ -8,17 +8,20 @@ P3: everything else. Every tier carries its reasons.
 from cityops import config
 
 RANK = {"P1": 1, "P2": 2, "P3": 3}
+# Agencies spell the same type differently and rename it: DOB "Elevator", HPD "ELEVATOR", then "Elevator" (Dec 2026).
+HAZARDS = {k.upper(): v for k, v in config.HAZARD_TYPES.items()}
 
 
 def tier(complaint_type: str | None, sla_breach_probability: float | None, hotspot: bool) -> dict:
     reasons = []
-    if complaint_type in config.HAZARD_TYPES:
-        reasons.append(f"hazard: {config.HAZARD_TYPES[complaint_type]}")
+    hazard = HAZARDS.get((complaint_type or "").upper())
+    if hazard:
+        reasons.append(f"hazard: {hazard}")
     if sla_breach_probability is not None and sla_breach_probability >= config.P2_RISK:
         reasons.append(f"SLA breach probability {sla_breach_probability:.2f} >= {config.P2_RISK}")
     if hotspot:
         reasons.append("unusual volume in this community board and category in the last two weeks")
-    level = "P1" if complaint_type in config.HAZARD_TYPES else "P2" if reasons else "P3"
+    level = "P1" if hazard else "P2" if reasons else "P3"
     return {"tier": level, "reasons": reasons or ["no hazard, risk or hotspot signal"]}
 
 

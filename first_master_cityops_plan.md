@@ -568,17 +568,19 @@ Live dataset drift: experiments never rebuild test data from the moving live tab
 
 ## 8.4 Checklist before every ML experiment
 
-- [ ] What exact decision does the model support?
-- [ ] At what timestamp would it run?
-- [ ] Which fields are known at that timestamp?
-- [ ] Is the target derived from a later event?
-- [ ] Does any feature contain a transformed target?
-- [ ] Are duplicates/linked records separated across splits?
-- [ ] Is the split chronological?
-- [ ] Was preprocessing fitted on training data only?
-- [ ] Is the test set untouched by tuning (model and prompt)?
-- [ ] Does the benchmark resemble the real operating setting?
-- [ ] Are drift and label quality documented?
+Answered for every model on 23 December 2026 in [docs/leakage_review.md](docs/leakage_review.md). Repeat for each new model.
+
+- [x] What exact decision does the model support?
+- [x] At what timestamp would it run?
+- [x] Which fields are known at that timestamp?
+- [x] Is the target derived from a later event?
+- [x] Does any feature contain a transformed target?
+- [x] Are duplicates/linked records separated across splits?
+- [x] Is the split chronological?
+- [x] Was preprocessing fitted on training data only?
+- [x] Is the test set untouched by tuning (model and prompt)?
+- [x] Does the benchmark resemble the real operating setting?
+- [x] Are drift and label quality documented?
 
 ## 8.5 LLM evaluation controls
 
@@ -773,7 +775,7 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 - [x] Clean-copy setup test (27 Nov 2026): project copied without `.venv`/`data`, fresh venv (no system packages), `pip install -e ".[dev,ui]"` from the pins in 1 min 54 s, 56/56 tests pass; README pipeline run on one month (347,650 rows): ingest → silver → features → anomaly → API → ticket import with tiers all worked. With a single month the anomaly step has no test-window weeks and reports 0 alerts (expected).
 - [x] README leads with data semantics, the three duration labels and results vs baselines; `docs/model_cards.md` covers routing, duration/SLA risk, text classifier, anomaly and tiers.
 - Threat model and decisions log stay in this plan (§9, §1.2) rather than being copied into separate files.
-- [ ] Demo video (2–4 min) — owner, after the whole project ends.
+- [x] Demo video — owner decision, 23 December 2026: the 1 min 52 s walkthrough in the README covers it.
 
 **Exit:** a new person can run it from the README.
 
@@ -792,33 +794,35 @@ Core phases (0–6) come first and must each end with a working, tested artifact
 
 ## 13.1 Measured results (snapshot `3b62c4555c3e`, 27 Nov 2026)
 
+Routing, duration, SLA risk, hotspots and the replay were scored again on 24 Dec 2026, after each problem name got one spelling.
+
 Data: 16,846,374 requests created 2022-01-01 → 2026-10-31. Split: train 2022–2023, validate 2024, test 2025. Duration models are refit on 2022–2024 before the single 2025 test, with the baseline refit the same way; they use a deterministic 1M-row hash sample per window. Reports: `reports/*.json`.
 
 | Component | Metric (2025 test) | Model | Baseline | Note |
 |---|---|---|---|---|
-| Routing (majority agency per problem) | Accuracy / macro-F1 / top-3 (n = 3,655,759) | 0.9948 / 0.9214 / 0.9991 | — | It *is* the baseline. Largest confusion: Encampment true DHS → predicted NYPD (14,278). |
-| Duration P50 | MAE on log1p(hours) | **0.7495** | 0.7839 | −4.4%; validate 0.7397 vs 0.7906 |
+| Routing (majority agency per problem and detail) | Accuracy / macro-F1 / top-3 (n = 3,655,759) | 0.9951 / 0.9215 / 0.9991 | — | It *is* the baseline. Largest confusion: Encampment true DHS → predicted NYPD (14,278). |
+| Duration P50 | MAE on log1p(hours) | **0.7480** | 0.7839 | −4.6%; validate 0.7404 vs 0.7906 |
 | Duration P50 | Median abs. error (hours) | **4.22** | 4.54 | valid closed requests only; 1.5% of 2025 still open and excluded |
 | Segment P90 benchmark | P90 coverage (target 0.90) | — | 0.869 | Under-covers: 2025 closures are slower than 2022–23 (drift) |
-| SLA risk (P > segment P90) | Brier / AUC / ECE (n = 947,456, 12.4% positive) | **0.1072 / 0.706 / 0.024** | 0.1092 / 0.487 / 0.025 | Baseline rate is ~constant by construction, so its AUC ≈ 0.5 |
+| SLA risk (P > segment P90) | Brier / AUC / ECE (n = 947,456, 12.4% positive) | **0.1072 / 0.706 / 0.024** | 0.1092 / 0.483 / 0.025 | Baseline rate is ~constant by construction, so its AUC ≈ 0.5 |
 | Anomaly (EWMA) | Recall at 1% false alarms, spike = k·√expected | k=4: **0.217**, k=8: **0.752**, k=16: 0.929 | z-score: 0.176 / 0.687 / 0.929 | 1,530 injected spikes; 1,315 alerts since 2025-01 |
-| Duplicates | Share of requests | 32.5% | — | heat/hot water 57%, noise 48%, parking 31%, street 8% |
+| Duplicates | Share of requests | 32.6% | — | heat/hot water 57%, noise 48%, parking 31%, street 8% |
 | Text classifier | 186 hand-written complaints: macro-F1 / accuracy / top-3 / agency / ECE | **0.414 / 0.511 / 0.758 / 0.613 / 0.120** (template + Gemini) | template only 0.357 / 0.414 / 0.661 / 0.554 / 0.047 | Shipped model fixed before the set was scored. 30.1% clear the 0.5 threshold, 0.768 accurate there. Three labels corrected to the README rules on 4 Dec |
 | Assistant router (keyword) | 50 golden questions: tool / tool+args / correct refusals | 1.00 / 1.00 / 1.00 | — | In-sample: rules and questions written together |
 | Assistant router (Gemini) | same 50 questions | 1.00 / 0.80 / 1.00 | keyword 1.00 / 1.00 / 1.00 | Prompt not tuned on these questions; misses are dropped filters |
 | RAG retrieval (2026 MMR) | hit@1 / @3 / @5 (44 answerable) · off-topic refused | **0.545 / 0.705 / 0.750 · 10/10** (hybrid) | 0.409 / 0.591 / 0.659 · 5/10 (TF-IDF only) | Weight 0.7 and floor 0.50 set on these questions (in-sample) |
 | RAG held-out (128, LLM-drafted, verified) | hit@1/3/5 · all pages@5 · facts shown extractive / Gemini · unanswerable refused (floor / Gemini) | **0.716 / 0.879 / 0.897 · 0.871 · 0.511 / 0.725 · 1/12 / 8/12** | — | Never tuned on. Easier than the owner set (crisp single-fact wording). Gemini: 23 answers rejected by the checks, 4 refusals with the page in hand |
 
-Replay simulation, March 2025 (281,284 tickets; tiers P1 6.3%, P2 13.3%, P3 80.4%; hazard list as reviewed 28 Nov 2026). Breach rate / severity-weighted breaches per 1,000 / P1 · P2 · P3 breach rates / median wait:
+Replay simulation, March 2025 (281,284 tickets; tiers P1 6.3%, P2 13.1%, P3 80.6%; hazard list as reviewed 28 Nov 2026, matched without regard to case since 23 Dec 2026). Breach rate / severity-weighted breaches per 1,000 / P1 · P2 · P3 breach rates / median wait:
 
 | Capacity | FIFO | Tiered | Earliest deadline first (no ML) |
 |---|---|---|---|
-| ×1.00 (trailing-3-month closure rate) | 21.0% / 222 / 8.9 · 35.9 · 19.5% / 4.3 h | 18.8% / 188 / **0** · **4.2** · 22.7% / 2.9 h | **17.7% / 177** / 0 · 32.3 · 16.7% / 1.0 h |
-| ×0.95 (5% short) | 38.6% / 402 / 12.6 · 61.1 · 36.9% / 13.8 h | **31.3% / 313** / **0** · **4.3** · 38.2% / 9.1 h | 36.8% / 368 / 0 · 62.0 · 35.4% / 8.7 h |
+| ×1.00 (trailing-3-month closure rate) | 21.0% / 222 / 8.9 · 35.1 · 19.7% / 4.3 h | 18.8% / 188 / **0** · **4.1** · 22.7% / 3.0 h | **17.7% / 177** / 0 · 30.6 · 17.0% / 1.0 h |
+| ×0.95 (5% short) | 38.6% / 402 / 12.5 · 57.2 · 37.6% / 13.8 h | **31.8% / 318** / **0** · **4.2** · 38.8% / 9.5 h | 36.8% / 368 / 0 · 57.9 · 36.2% / 7.8 h |
 
 Reading: at nominal capacity a simple deadline rule beats the tiered policy on total breaches; when capacity is 5% short, tiered wins clearly and is the only policy that keeps P2 (high-risk) breaches low. Tiered pays for this with slightly more P3 breaches. These are simulation results under the stated assumptions (queue wait only, constant capacity, simulated SLAs), not real-world outcomes.
 
-Error by borough (model, 2025): P50 MAE Brooklyn 0.688, Queens 0.733, Manhattan 0.729, Staten Island 0.778, Bronx 0.857 (worst). SLA-risk Brier: Queens 0.097 … Staten Island 0.139 (worst). Alert rates per borough: 0.72–0.93% of series-weeks.
+Error by borough (model, 2025): P50 MAE Brooklyn 0.686, Queens 0.734, Manhattan 0.729, Staten Island 0.774, Bronx 0.851 (worst). SLA-risk Brier: Queens 0.098 … Staten Island 0.140 (worst). Alert rates per borough: 0.72–0.93% of series-weeks.
 
 Data quality by agency (all rows): NYPD 100% `valid`; HPD 98.3%; DSNY 93.4% (5.9% `midnight_bulk`); DOT 87.6% (8.0% `zero`, 1.3% `negative`); DPR 85.4% (14.6% `open`); DOB 0% `valid` (87.7% `date_only`); DOHMH 64.8% (29.4% `zero`).
 

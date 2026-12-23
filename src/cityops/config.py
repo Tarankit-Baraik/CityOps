@@ -60,7 +60,7 @@ FORBIDDEN_FEATURES = {
     "resolution_action_updated_date", "due_date", ":updated_at", "updated_at", "duration_hours",
     "duration_quality", "agency_name",
 }
-ROUTING_FEATURES = ["complaint_type"]  # target: agency
+ROUTING_FEATURES = ["complaint_type", "descriptor"]  # target: agency
 DURATION_SEGMENT = ["complaint_type", "agency", "borough"]  # target: duration_hours
 # Intake-time features for duration / SLA-risk models (agency is assigned at intake, so allowed here).
 DURATION_CAT = ["complaint_type", "descriptor", "location_type", "agency", "borough", "community_board", "channel"]

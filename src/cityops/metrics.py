@@ -25,7 +25,7 @@ AREAS = ("borough", "community_board", "council_district", "police_precinct")
 MAX_ROWS = 5000
 MIN_SEGMENT_N = 30  # below this a benchmark backs off to a coarser segment
 TRIAGE_CONFIDENCE = 0.8  # top share below this -> needs human triage
-ROUTING_MODEL = "routing-majority-v1"
+ROUTING_MODEL = "routing-majority-v2"
 DURATION_MODEL = "duration-segment-quantiles-v1"
 
 
@@ -46,7 +46,7 @@ def _filters(start, end, filters: dict) -> tuple[str, dict]:
         if name not in FILTERS:
             raise ValueError(f"unknown filter {name!r}; allowed: {FILTERS}")
         if value is not None:
-            clauses.append(f"{name} = ${name}")
+            clauses.append(f"upper({name}) = upper(${name})")  # NYC changes the letter case of names
             params[name] = value
     return " AND ".join(clauses), params
 
@@ -120,7 +120,7 @@ def benchmark(con, complaint_type: str, agency: str | None = None, borough: str 
     for level in levels:
         if any(values[k] is None for k in level):
             continue
-        where = " AND ".join(f"{k} = ${k}" for k in level)
+        where = " AND ".join(f"upper({k}) = upper(${k})" for k in level)
         params = {k: values[k] for k in level} | {"as_of": as_of, "months": months}
         n, p50, p75, p90 = con.execute(f"""
             SELECT count(*), quantile_cont(duration_hours, 0.5), quantile_cont(duration_hours, 0.75),
@@ -201,16 +201,22 @@ def intake(con, unique_key: str | None = None, day: date | None = None, limit: i
         {"key": unique_key, "day": day, "limit": max(1, min(limit, 500)), "skip": skip or []}))
 
 
-def route(con, complaint_type: str, as_of: datetime | None = None, months: int = 12, k: int = 3) -> dict:
-    """Routing baseline: historical agency shares for this problem type in the trailing window."""
+def route(con, complaint_type: str, as_of: datetime | None = None, months: int = 12, k: int = 3,
+          descriptor: str | None = None) -> dict:
+    """Routing baseline: historical agency shares for this problem type in the trailing window. The detail, when it
+    has enough history, separates names that agencies share (HPD and DOB both use "Elevator")."""
     as_of = _as_of(con, as_of)
-    recs = _rows(con.execute("""
-        SELECT agency, count(*) AS n, round(count(*) / sum(count(*)) OVER (), 4) AS share
-        FROM silver_requests
-        WHERE complaint_type = $ct AND agency IS NOT NULL
-          AND created_local < $as_of AND created_local >= $as_of - to_months($months)
-        GROUP BY agency ORDER BY n DESC, agency LIMIT $k""",
-        {"ct": complaint_type, "as_of": as_of, "months": months, "k": max(1, min(k, 10))}))
+    for detail in (descriptor, None):
+        recs = _rows(con.execute("""
+            SELECT agency, count(*) AS n, round(count(*) / sum(count(*)) OVER (), 4) AS share
+            FROM silver_requests
+            WHERE upper(complaint_type) = upper($ct) AND agency IS NOT NULL
+              AND ($detail IS NULL OR upper(descriptor) = upper($detail))
+              AND created_local < $as_of AND created_local >= $as_of - to_months($months)
+            GROUP BY agency ORDER BY n DESC, agency LIMIT $k""",
+            {"ct": complaint_type, "detail": detail, "as_of": as_of, "months": months, "k": max(1, min(k, 10))}))
+        if detail is None or sum(r["n"] for r in recs) >= MIN_SEGMENT_N:
+            break
     top = recs[0]["share"] if recs else 0.0
     return {"recommendations": recs, "needs_human_triage": top < TRIAGE_CONFIDENCE,
             "confidence_threshold": TRIAGE_CONFIDENCE, "model_version": ROUTING_MODEL,

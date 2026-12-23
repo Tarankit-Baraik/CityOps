@@ -19,7 +19,7 @@ def test_volume_and_bad_group_by(silver_db):
 
 def test_triage_and_duration_estimate(silver_db):
     t = client.post("/api/v1/requests/triage", json={"complaint_type": "Illegal Parking"}).json()
-    assert t["recommendations"][0]["agency"] == "NYPD" and t["model_version"] == "routing-majority-v1"
+    assert t["recommendations"][0]["agency"] == "NYPD" and t["model_version"] == "routing-majority-v2"
     unknown = client.post("/api/v1/requests/triage", json={"complaint_type": "Nope"}).json()
     assert unknown["needs_human_triage"] and unknown["recommendations"] == []
     assert client.post("/api/v1/requests/triage", json={"complaint_type": ""}).status_code == 422
