@@ -44,6 +44,13 @@ def test_later_rows_do_not_change_earlier_features(tmp_path):
     assert all(with_later[k] == v for k, v in without.items())
 
 
+def test_own_outcome_does_not_change_own_features(tmp_path):
+    (tmp_path / "x").mkdir()
+    (tmp_path / "y").mkdir()
+    still_open = [row("a2", "2022-01-01T11:00:00.000", None) if r["unique_key"] == "a2" else r for r in BASE]
+    assert features_for(tmp_path / "x", BASE)["a2"] == features_for(tmp_path / "y", still_open)["a2"]
+
+
 def test_feature_lists_exclude_targets_and_post_intake_fields():
     feats = set(config.DURATION_CAT + config.DURATION_NUM)
     assert not feats & config.FORBIDDEN_FEATURES

@@ -7,43 +7,43 @@
   "agencies": {
     "NYPD": {
       "n": 470277,
-      "model_mae_log1p": 0.5632,
+      "model_mae_log1p": 0.5608,
       "baseline_mae_log1p": 0.5578,
-      "nypd_only_model_mae_log1p": 0.5651
+      "nypd_only_model_mae_log1p": 0.5782
     },
     "HPD": {
       "n": 211095,
-      "model_mae_log1p": 0.8315,
+      "model_mae_log1p": 0.8312,
       "baseline_mae_log1p": 0.8755
     },
     "DSNY": {
       "n": 85022,
-      "model_mae_log1p": 0.7722,
+      "model_mae_log1p": 0.772,
       "baseline_mae_log1p": 0.825
     },
     "DOT": {
       "n": 54162,
-      "model_mae_log1p": 0.9167,
+      "model_mae_log1p": 0.9163,
       "baseline_mae_log1p": 1.005
     },
     "DEP": {
       "n": 47538,
-      "model_mae_log1p": 1.0329,
+      "model_mae_log1p": 1.0297,
       "baseline_mae_log1p": 1.2507
     },
     "DPR": {
       "n": 26293,
-      "model_mae_log1p": 1.491,
+      "model_mae_log1p": 1.4872,
       "baseline_mae_log1p": 1.6047
     },
     "DOHMH": {
       "n": 14984,
-      "model_mae_log1p": 1.4736,
+      "model_mae_log1p": 1.4596,
       "baseline_mae_log1p": 1.5598
     },
     "DHS": {
       "n": 12565,
-      "model_mae_log1p": 1.2326,
+      "model_mae_log1p": 1.2478,
       "baseline_mae_log1p": 1.2671
     }
   },

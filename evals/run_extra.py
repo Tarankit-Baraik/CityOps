@@ -5,9 +5,10 @@
   python evals/run_extra.py ablation                           # retrain variants in memory, model file untouched
   python evals/run_extra.py rag-split                          # held-out RAG: original 128 vs added rows
   python evals/run_extra.py duration-agency                    # duration error per agency; NYPD-only refit
+  python evals/run_extra.py leakage                            # measurements behind docs/leakage_review.md
 
 Writes reports/assistant_split_<mode>.json, reports/textclf_eval_llm.json, reports/textclf_ablation.json,
-reports/rag_heldout_split.json, reports/duration_by_agency.json.
+reports/rag_heldout_split.json, reports/duration_by_agency.json, reports/leakage_review.json.
 """
 
 import argparse
@@ -133,17 +134,100 @@ def duration_by_agency(top: int = 8) -> None:
                                           "NYPD rows of the same train window."})
 
 
+AS_OF_SQL = """
+CREATE VIEW silver_requests AS SELECT * REPLACE (
+    CASE WHEN created_local < $cut AND closed_local >= $cut THEN 'open' ELSE duration_quality END AS duration_quality)
+FROM db.silver_requests;
+CREATE VIEW features AS SELECT * EXCLUDE (late) REPLACE (
+    CASE WHEN late THEN NULL ELSE y_log_duration END AS y_log_duration,
+    observed_open OR late AS observed_open,
+    CASE WHEN created_local < $cut AND (late OR observed_open)
+         THEN date_diff('second', created_local, CAST($cut AS TIMESTAMP)) / 3600.0
+         ELSE observed_hours END AS observed_hours)
+FROM (SELECT f.*, f.created_local < $cut AND s.closed_local IS NOT NULL AND s.closed_local >= $cut AS late
+      FROM db.features f JOIN db.silver_requests s USING (unique_key));
+"""
+
+
+def as_of(db_path, cutoff: date):
+    """The database as it looked at `cutoff`: closures of earlier requests recorded from then on are not known yet."""
+    con = duckdb.connect()
+    con.execute(f"ATTACH '{db_path}' AS db (READ_ONLY)")
+    for sql in AS_OF_SQL.strip().split(";\n"):
+        con.execute(sql.replace("$cut", f"DATE '{cutoff}'"))  # views cannot hold bound parameters
+    return con
+
+
+def leakage() -> None:
+    """Numbers for the plan's section 8.4 checklist: labels known late, linked rows across splits, drift, threshold."""
+    from cityops import anomaly, duration
+
+    model = _model_file(duration.MODEL_VERSION)
+    window, test = model["train"], tuple(map(date.fromisoformat, config.SPLITS["test"]))
+    cut = window[1]
+    keep = ("p50", "sla_risk")
+    with duckdb.connect(str(config.DB_PATH), read_only=True) as con:
+        late = con.execute("""
+            SELECT count(*), count(*) FILTER (closed_local >= $c),
+                   count(*) FILTER (created_local >= $c - INTERVAL 1 MONTH),
+                   count(*) FILTER (created_local >= $c - INTERVAL 1 MONTH AND closed_local >= $c)
+            FROM silver_requests WHERE duration_quality = 'valid' AND created_local >= $s AND created_local < $c""",
+            {"s": window[0], "c": cut}).fetchone()
+        # every later request near a training one, not only the first: repeats come in runs
+        linked = con.execute(f"""
+            WITH near AS (SELECT complaint_type AS t, round(latitude, 4) AS la, round(longitude, 4) AS lo, created_local
+                          FROM silver_requests WHERE created_local >= $c - INTERVAL {anomaly.DUP_DAYS} DAY
+                          AND created_local <= $c + INTERVAL {anomaly.DUP_DAYS} DAY),
+            last AS (SELECT t, la, lo, max(created_local) AS seen FROM near WHERE created_local < $c GROUP BY ALL)
+            SELECT count(*) FROM near JOIN last USING (t, la, lo) WHERE created_local >= $c
+                   AND created_local <= seen + INTERVAL {anomaly.DUP_DAYS} DAY""", {"c": cut}).fetchone()[0]
+        test_n = con.execute("SELECT count(*) FROM silver_requests WHERE created_local >= $s AND created_local < $e",
+                             {"s": test[0], "e": test[1]}).fetchone()[0]
+        test_rows = duration.load(con, *test, window, 1_000_000)
+        published = duration.evaluate(model, test_rows)
+        drift = {}
+        for start, end in (("2025-01-01", "2025-07-01"), ("2025-07-01", "2026-01-01"), ("2026-01-01", "2026-07-01")):
+            r = duration.evaluate(model, duration.load(con, date.fromisoformat(start), date.fromisoformat(end),
+                                                       window, 200_000))
+            drift[f"{start}:{end}"] = {"mae_log1p_hours": r["p50"]["mae_log1p_hours"],
+                                       **{k: r["sla_risk"][k] for k in ("positive_rate", "brier", "auc", "ece")}}
+        weeks = anomaly.score(anomaly.weekly(con))
+    with as_of(config.DB_PATH, cut) as con:
+        strict = duration.train(duration.load(con, *window, window, 1_000_000))
+        strict_own = duration.evaluate(strict, duration.load(con, *test, window, 1_000_000))
+    strict_same = duration.evaluate(strict, test_rows)
+    ok = weeks.expected.notna() & (weeks.expected >= 1)
+    before = weeks[ok & (weeks.week >= config.SPLITS["validate"][0]) & (weeks.week < config.SPLITS["validate"][1])]
+    after = weeks[ok & (weeks.week >= config.SPLITS["test"][0])]
+    threshold = float(before.z_ewma.quantile(1 - anomaly.FAR))
+    _write("leakage_review", {
+        "train_window": [str(d) for d in window], "test_window": [str(d) for d in test],
+        "labels_known_after_cutoff": {
+            "valid_training_rows": late[0], "closed_after_cutoff": late[1], "share": round(late[1] / late[0], 4),
+            "last_month_share": round(late[3] / late[2], 4)},
+        "duration_model": {
+            "published_labels": {k: published[k] for k in keep},
+            "labels_known_at_cutoff_same_test_target": {k: strict_same[k] for k in keep},
+            "labels_known_at_cutoff_own_sla": {k: strict_own[k] for k in keep}},
+        "linked_duplicates_across_cutoff": {"test_rows": test_n, "linked_to_training": linked,
+                                            "share": round(linked / test_n, 6)},
+        "drift_by_half_year": drift,
+        "hotspot_threshold": {"set_on": config.SPLITS["validate"], "threshold": round(threshold, 3),
+                              "false_alarm_rate_from_test_start": round(float((after.z_ewma > threshold).mean()), 4)},
+    })
+
+
 def _model_file(version: str) -> dict:
     return joblib.load(config.MODELS_DIR / f"{version}.joblib")
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["assistant", "textclf", "ablation", "rag-split", "duration-agency"])
+    p.add_argument("cmd", choices=["assistant", "textclf", "ablation", "rag-split", "duration-agency", "leakage"])
     p.add_argument("--mode", choices=["keyword", "gemini"], default="keyword")
     a = p.parse_args()
     {"assistant": lambda: assistant_split(a.mode), "textclf": textclf_sets, "ablation": ablation,
-     "rag-split": rag_split, "duration-agency": duration_by_agency}[a.cmd]()
+     "rag-split": rag_split, "duration-agency": duration_by_agency, "leakage": leakage}[a.cmd]()
 
 
 if __name__ == "__main__":

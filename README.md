@@ -42,7 +42,7 @@ The Department of Buildings records 87.7% of its closures as a date with no time
 <br><br></td>
 <td width="33%" align="center" valign="top"><br>
 <h3><img src="docs/readme/icons/duplicate.svg" width="26" align="absmiddle" alt="">&nbsp; Complaints aren't problems</h3>
-32.5% of requests repeat a nearby one of the same type within 3 days. Hotspots remove these repeats before they count.
+32.6% of requests repeat a nearby one of the same type within 3 days. Hotspots remove these repeats before they count.
 <br><br></td>
 <td width="33%" align="center" valign="top"><br>
 <h3><img src="docs/readme/icons/text.svg" width="26" align="absmiddle" alt="">&nbsp; There is no complaint text</h3>
@@ -98,7 +98,7 @@ Data questions run fixed, tested queries. Policy answers cite the page of the Ma
 
 Each score below comes from data the model never trained on, next to the simple baseline it has to beat. Where the baseline wins, the chart says so.
 
-<img src="docs/readme/results.webp" width="100%" alt="CityOps against baselines. Deadline-breach risk AUC 0.71 against 0.49. Spikes caught 0.75 against 0.69. Right problem type in the top 3, 0.76 against 0.66. Question to query: Gemini router 0.77, keyword rules 0.81. Simulated missed deadlines with 5% less capacity: tiers 31.3%, earliest deadline 36.8%, arrival order 38.6%. At normal capacity: tiers 18.8%, earliest deadline 17.7%, arrival order 21.0%.">
+<img src="docs/readme/results.webp" width="100%" alt="CityOps against baselines. Deadline-breach risk AUC 0.71 against 0.48. Spikes caught 0.75 against 0.69. Right problem type in the top 3, 0.76 against 0.66. Question to query: Gemini router 0.77, keyword rules 0.81. Simulated missed deadlines with 5% less capacity: tiers 31.8%, earliest deadline 36.8%, arrival order 38.6%. At normal capacity: tiers 18.8%, earliest deadline 17.7%, arrival order 21.0%.">
 
 <details>
 <summary><b>All the numbers</b></summary>
@@ -107,11 +107,11 @@ Each score below comes from data the model never trained on, next to the simple 
 
 | Component | Model | Baseline |
 |---|---|---|
-| Agency from problem type, accuracy | 0.995 lookup (almost solved by the problem type alone) | |
-| Typical duration, MAE on log1p(hours) | **0.750** | 0.784 segment median |
-| Deadline-breach risk, AUC / Brier | **0.706 / 0.1072** | 0.487 / 0.1092 segment rate |
+| Agency from problem type, accuracy | 0.995 lookup (almost solved by the problem type and detail alone) | |
+| Typical duration, MAE on log1p(hours) | **0.748** | 0.784 segment median |
+| Deadline-breach risk, AUC / Brier | **0.706 / 0.1072** | 0.483 / 0.1092 segment rate |
 | Hotspots, recall at 1% false alarms (spike of 8×√mean) | **0.75** | 0.69 trailing z-score |
-| Queue simulation, breaches with 5% less capacity | **31.3%** tiered | 38.6% FIFO, 36.8% deadline first |
+| Queue simulation, breaches with 5% less capacity | **31.8%** tiered | 38.6% FIFO, 36.8% deadline first |
 | Queue simulation, breaches at normal capacity | 18.8% tiered | 21.0% FIFO, **17.7%** deadline first |
 | Text classifier, 186 hand-written complaints: macro-F1 / accuracy / top 3 / agency | **0.41 / 0.51 / 0.76 / 0.61** template + Gemini text | 0.36 / 0.41 / 0.66 / 0.55 template text only |
 | Text classifier, 117 LLM-written complaints (untrusted: same style as the training text) | 0.82 / 0.80 / 0.93 / 0.89 | |
@@ -252,6 +252,7 @@ The tests use fixtures and need no network:
 | [Guide](docs/GUIDE.md) | Every page of the app, adding evaluation questions, retraining and reading the scores |
 | [Data semantics](docs/data_semantics.md) | What each figure means, duration flags and which fields a model may use |
 | [Model cards](docs/model_cards.md) | What each model does, its numbers and its limits |
+| [Leakage review](docs/leakage_review.md) | Whether each score can be trusted: 11 questions answered with measurements |
 | [Evaluation sets](evals/README.md) | Where each test set came from |
 | [Project plan](first_master_cityops_plan.md) | Design decisions, threat model and leakage policy |
 

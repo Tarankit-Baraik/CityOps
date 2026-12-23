@@ -115,7 +115,8 @@ def analytics_benchmark(con: DB, complaint_type: str, agency: str | None = None,
 
 
 class TriageRequest(BaseModel):
-    complaint_type: Name  # routing-majority-v1 uses only the problem type (see baselines.py)
+    complaint_type: Name
+    descriptor: Name | None = None  # the detail separates names that agencies share
 
 
 class DurationRequest(BaseModel):
@@ -126,7 +127,7 @@ class DurationRequest(BaseModel):
 
 @app.post("/api/v1/requests/triage")
 def triage(req: TriageRequest, con: DB) -> dict:
-    result = metrics.route(con, req.complaint_type)
+    result = metrics.route(con, req.complaint_type, descriptor=req.descriptor)
     if not result["recommendations"]:
         result["needs_human_triage"] = True
         result["reason"] = "no history for this problem type in the trailing window"
@@ -196,7 +197,8 @@ class TransitionRequest(BaseModel):
 
 def _create(con, wf: Workflow, req: dict, risk: dict | None) -> dict:
     created = req["created_local"]
-    suggestion = metrics.route(con, req["complaint_type"], as_of=created)  # history before intake only
+    # history before intake only
+    suggestion = metrics.route(con, req["complaint_type"], as_of=created, descriptor=req["descriptor"])
     recs = suggestion["recommendations"]
     category = priority.category_of(con, recs[0]["agency"] if recs else None, req["complaint_type"])
     hotspot = priority.recent_hotspot(con, req["community_board"], category, created)

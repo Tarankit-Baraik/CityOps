@@ -1,6 +1,7 @@
 """Baselines on a chronological split. Every later model must beat these numbers.
 
-routing-majority-v1: most frequent agency per complaint_type in the train window.
+routing-majority-v2: most frequent agency per (complaint_type, detail) in the train window; the whole complaint_type
+    when the detail has too little history.
 duration-segment-median-v1: median log-duration per (complaint_type, agency, borough) with back-off.
 Duration metrics are conditional on valid closed requests (open tickets are right-censored).
 Usage: python -m cityops.baselines [--train 2022-01-01:2024-01-01] [--test 2025-01-01:2026-01-01]
@@ -14,7 +15,7 @@ from pathlib import Path
 import duckdb
 
 from cityops import config
-from cityops.metrics import MIN_SEGMENT_N, snapshot
+from cityops.metrics import MIN_SEGMENT_N, ROUTING_MODEL, snapshot
 
 
 def prf(confusion: dict[tuple[str, str], int]) -> dict:
@@ -36,23 +37,34 @@ def prf(confusion: dict[tuple[str, str], int]) -> dict:
             "accuracy": round(correct / total, 4) if total else 0.0, "n": total, "per_class": per_class}
 
 
-ROUTING_SQL = """
+ROUTING_SQL = f"""
 WITH tr AS (
-    SELECT complaint_type, agency, count(*) AS n FROM silver_requests
+    SELECT complaint_type, upper(descriptor) AS detail, agency, count(*) AS n FROM silver_requests
     WHERE created_local >= $train_start AND created_local < $train_end AND agency IS NOT NULL
     GROUP BY ALL
 ),
-ranked AS (SELECT *, row_number() OVER (PARTITION BY complaint_type ORDER BY n DESC, agency) AS rk FROM tr),
+-- one level per (problem type, detail) with enough history, plus detail = NULL for the whole problem type
+levels AS (
+    SELECT complaint_type, detail, agency, n FROM tr WHERE detail IS NOT NULL
+    QUALIFY sum(n) OVER (PARTITION BY complaint_type, detail) >= {MIN_SEGMENT_N}
+    UNION ALL
+    SELECT complaint_type, NULL, agency, sum(n) FROM tr GROUP BY complaint_type, agency
+),
+ranked AS (SELECT *, row_number() OVER (PARTITION BY complaint_type, detail ORDER BY n DESC, agency) AS rk FROM levels),
 fallback AS (SELECT agency FROM tr GROUP BY agency ORDER BY sum(n) DESC, agency LIMIT 1),
+known AS (SELECT DISTINCT complaint_type, detail FROM levels WHERE detail IS NOT NULL),
 te AS (
-    SELECT complaint_type, agency FROM silver_requests
-    WHERE created_local >= $test_start AND created_local < $test_end AND agency IS NOT NULL
+    SELECT s.complaint_type, known.detail, s.agency FROM silver_requests s
+    LEFT JOIN known ON known.complaint_type = s.complaint_type AND known.detail = upper(s.descriptor)
+    WHERE s.created_local >= $test_start AND s.created_local < $test_end AND s.agency IS NOT NULL
 )
 SELECT te.agency AS y_true, coalesce(top.agency, (SELECT agency FROM fallback)) AS y_pred,
        coalesce(hit.rk <= 3, FALSE) AS in_top3, top.agency IS NULL AS unseen_type, count(*) AS n
 FROM te
-LEFT JOIN ranked top ON top.complaint_type = te.complaint_type AND top.rk = 1
-LEFT JOIN ranked hit ON hit.complaint_type = te.complaint_type AND hit.agency = te.agency
+LEFT JOIN ranked top ON top.complaint_type = te.complaint_type AND top.detail IS NOT DISTINCT FROM te.detail
+                    AND top.rk = 1
+LEFT JOIN ranked hit ON hit.complaint_type = te.complaint_type AND hit.detail IS NOT DISTINCT FROM te.detail
+                    AND hit.agency = te.agency
 GROUP BY ALL
 """
 
@@ -133,7 +145,7 @@ def evaluate(con, train: tuple[str, str], test: tuple[str, str]) -> dict:
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "snapshot": snapshot(con),
         "split": {"train": list(train), "test": list(test)},
-        "routing": {"model": "routing-majority-v1", "target": "agency", "features": config.ROUTING_FEATURES}
+        "routing": {"model": ROUTING_MODEL, "target": "agency", "features": config.ROUTING_FEATURES}
         | routing,
         "duration": {"model": "duration-segment-median-v1", "target": "log1p(duration_hours)",
                      "segment": config.DURATION_SEGMENT} | duration,

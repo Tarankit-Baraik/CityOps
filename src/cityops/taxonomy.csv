@@ -22,7 +22,7 @@ HPD,ELECTRIC,housing_condition
 HPD,FLOORING/STAIRS,housing_condition
 HPD,APPLIANCE,housing_condition
 HPD,SAFETY,housing_condition
-HPD,ELEVATOR,housing_condition
+HPD,Elevator,housing_condition
 HPD,OUTSIDE BUILDING,housing_condition
 HPD,WATER LEAK,water_leak
 DEP,Water System,water_sewer
@@ -89,7 +89,7 @@ DOB,Real Time Enforcement,buildings
 DOB,Special Projects Inspection Team (SPIT),buildings
 DOB,Emergency Response Team (ERT),buildings
 DOB,Boilers,buildings
-DOB,Plumbing,buildings
+DOB,PLUMBING,buildings
 DOB,Electrical,buildings
 DOB,Investigations and Discipline (IAD),buildings
 DOB,BEST/Site Safety,buildings

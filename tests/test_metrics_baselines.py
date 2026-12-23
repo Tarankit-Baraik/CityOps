@@ -2,10 +2,12 @@ from datetime import datetime
 
 import duckdb
 import pytest
+from conftest import row, write_raw
 from sklearn.metrics import f1_score
 
 from cityops import config, metrics
 from cityops.baselines import evaluate, prf
+from cityops.silver import build_silver
 
 
 @pytest.fixture
@@ -32,6 +34,29 @@ def test_route_flags_boundary_case_for_human(con):
     assert parking["recommendations"][0]["agency"] == "NYPD" and not parking["needs_human_triage"]
     noise = metrics.route(con, "Noise", as_of=as_of)
     assert noise["needs_human_triage"]  # 4/6 NYPD < 0.8 threshold
+
+
+def test_lookups_ignore_letter_case(con):
+    as_of = datetime(2022, 6, 1)
+    for name in ("Illegal Parking", "ILLEGAL PARKING"):
+        assert metrics.route(con, name, as_of=as_of)["recommendations"][0]["agency"] == "NYPD"
+        assert metrics.benchmark(con, name, "nypd", as_of=as_of)["n"] >= 40
+        assert sum(r["requests"] for r in metrics.volume(con, ["agency"], complaint_type=name)) >= 40
+
+
+def test_detail_separates_a_name_two_agencies_share(tmp_path):
+    def rows(year, n_dob, n_hpd):
+        return [row(f"{year}{a}{i}", f"{year}-06-01T09:00:00.000", None, agency=a, ctype="Elevator", descriptor=d)
+                for a, d, n in (("DOB", "Single Device", n_dob), ("HPD", "MAINTENANCE", n_hpd)) for i in range(n)]
+    write_raw(tmp_path / "raw", "m", rows(2022, 90, 30) + rows(2023, 5, 5))
+    build_silver(tmp_path / "raw", tmp_path / "db.duckdb")
+    with duckdb.connect(str(tmp_path / "db.duckdb"), read_only=True) as con:
+        def top(**kw):
+            return metrics.route(con, "ELEVATOR", as_of=datetime(2022, 7, 1), **kw)["recommendations"][0]["agency"]
+        assert top() == "DOB" and top(descriptor="Maintenance") == "HPD"
+        assert top(descriptor="Never Seen") == "DOB"  # too little history: back to the whole problem type
+        r = evaluate(con, ("2022-01-01", "2023-01-01"), ("2023-01-01", "2024-01-01"))["routing"]
+    assert r["accuracy"] == 1.0 and r["top3_accuracy"] == 1.0 and r["n"] == 10
 
 
 def test_benchmark_backs_off_and_reports_label(con):
