@@ -6,9 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CITYOPS_DATA_DIR=/app/data
 
 WORKDIR /app
-COPY pyproject.toml README.md constraints.txt ./
+COPY pyproject.toml README.md requirements-lock.txt ./
 COPY src ./src
-RUN pip install -c constraints.txt .
+RUN pip install -c requirements-lock.txt .
 COPY evals ./evals
 COPY web ./web
 

@@ -1,5 +1,6 @@
 # Exact versions of every package (direct and indirect), from the clean venv: pip freeze --exclude-editable.
 # Used as constraints by CI and the Dockerfile so saved models load with the versions they were built with.
+# The name starts with "requirements" so that GitHub's dependency alerts read it.
 altair==6.3.0
 annotated-doc==0.0.7
 annotated-types==0.8.0
