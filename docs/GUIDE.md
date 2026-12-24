@@ -21,7 +21,7 @@ python -m venv .venv
 ```
 
 ```powershell
-.venv\Scripts\pip install -c constraints.txt -e ".[dev,ui]"
+.venv\Scripts\pip install -c requirements-lock.txt -e ".[dev]"
 ```
 
 Copy `.env.example` to `.env`. Every key is optional:

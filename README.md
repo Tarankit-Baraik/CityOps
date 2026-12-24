@@ -169,7 +169,7 @@ Open http://127.0.0.1:8000 for the app, or http://127.0.0.1:8000/docs for the AP
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install -c constraints.txt -e ".[dev]"
+.venv\Scripts\pip install -c requirements-lock.txt -e ".[dev]"
 .venv\Scripts\python -m cityops.ingest backfill --start 2022-01 --end 2026-10
 .venv\Scripts\python -m cityops.silver
 .venv\Scripts\python -m cityops.features
