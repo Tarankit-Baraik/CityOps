@@ -109,7 +109,7 @@ Each score below comes from data the model never trained on, next to the simple 
 |---|---|---|
 | Agency from problem type, accuracy | 0.995 lookup (almost solved by the problem type and detail alone) | |
 | Typical duration, MAE on log1p(hours) | **0.748** | 0.784 segment median |
-| Deadline-breach risk, AUC / Brier | **0.706 / 0.1072** | 0.483 / 0.1092 segment rate |
+| Deadline-breach risk, AUC / Brier | **0.706 / 0.1072** | 0.482 / 0.1092 segment rate |
 | Hotspots, recall at 1% false alarms (spike of 8×√mean) | **0.75** | 0.69 trailing z-score |
 | Queue simulation, breaches with 5% less capacity | **31.8%** tiered | 38.6% FIFO, 36.8% deadline first |
 | Queue simulation, breaches at normal capacity | 18.8% tiered | 21.0% FIFO, **17.7%** deadline first |

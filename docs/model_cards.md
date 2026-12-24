@@ -26,7 +26,7 @@ and a test enforces it. Full numbers: `reports/*.json` and plan §13.1.
 - **Training:** fit on 2022–2023, checked on 2024, refit on 2022–2024, tested once on 2025 (1M-row deterministic
   hash sample per window). The baseline is refit the same way.
 - **Result (2025):** P50 MAE (log1p h) 0.748 vs baseline 0.784; median abs. error 4.22 h vs 4.54 h.
-  SLA risk Brier 0.1072 vs 0.1092, AUC 0.706 vs 0.483, ECE 0.024.
+  SLA risk Brier 0.1072 vs 0.1092, AUC 0.706 vs 0.482, ECE 0.024.
 - **Censoring:** duration targets use valid closed requests only. For SLA risk, a ticket still open after its SLA
   counts as a breach; open tickets younger than their SLA are dropped.
 - **Label timing:** 1.8% of training closures happened after the training cutoff. Without them the model still beats its
