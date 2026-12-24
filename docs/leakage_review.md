@@ -28,7 +28,7 @@ better except for AUC. All rows are tested on requests from 2025.
 
 | Training labels | Duration error, model / baseline | Breach risk Brier, model / baseline | Breach risk AUC, model / baseline |
 |---|---|---|---|
-| Published | 0.748 / 0.784 | 0.1072 / 0.1092 | 0.706 / 0.483 |
+| Published | 0.748 / 0.784 | 0.1072 / 0.1092 | 0.706 / 0.482 |
 | Known at the cutoff | 0.751 / 0.784 | 0.1087 / 0.1120 | 0.702 / 0.466 |
 | Known at the cutoff, deadlines too | 0.751 / 0.789 | 0.1100 / 0.1137 | 0.711 / 0.490 |
 

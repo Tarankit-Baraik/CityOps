@@ -804,7 +804,7 @@ Data: 16,846,374 requests created 2022-01-01 → 2026-10-31. Split: train 2022�
 | Duration P50 | MAE on log1p(hours) | **0.7480** | 0.7839 | −4.6%; validate 0.7404 vs 0.7906 |
 | Duration P50 | Median abs. error (hours) | **4.22** | 4.54 | valid closed requests only; 1.5% of 2025 still open and excluded |
 | Segment P90 benchmark | P90 coverage (target 0.90) | — | 0.869 | Under-covers: 2025 closures are slower than 2022–23 (drift) |
-| SLA risk (P > segment P90) | Brier / AUC / ECE (n = 947,456, 12.4% positive) | **0.1072 / 0.706 / 0.024** | 0.1092 / 0.483 / 0.025 | Baseline rate is ~constant by construction, so its AUC ≈ 0.5 |
+| SLA risk (P > segment P90) | Brier / AUC / ECE (n = 947,456, 12.4% positive) | **0.1072 / 0.706 / 0.024** | 0.1092 / 0.482 / 0.025 | Baseline rate is ~constant by construction, so its AUC ≈ 0.5 |
 | Anomaly (EWMA) | Recall at 1% false alarms, spike = k·√expected | k=4: **0.217**, k=8: **0.752**, k=16: 0.929 | z-score: 0.176 / 0.687 / 0.929 | 1,530 injected spikes; 1,315 alerts since 2025-01 |
 | Duplicates | Share of requests | 32.6% | — | heat/hot water 57%, noise 48%, parking 31%, street 8% |
 | Text classifier | 186 hand-written complaints: macro-F1 / accuracy / top-3 / agency / ECE | **0.414 / 0.511 / 0.758 / 0.613 / 0.120** (template + Gemini) | template only 0.357 / 0.414 / 0.661 / 0.554 / 0.047 | Shipped model fixed before the set was scored. 30.1% clear the 0.5 threshold, 0.768 accurate there. Three labels corrected to the README rules on 4 Dec |
